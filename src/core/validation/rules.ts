@@ -410,6 +410,7 @@ function sanitizeImportedBoundary(raw: any): BoundaryPolicy {
       type,
       durationSeconds,
       requireIntentionText: Boolean(raw.pause.requireIntentionText),
+      ...(raw.pause.escalate === true ? { escalate: true } : {}),
     };
   }
 

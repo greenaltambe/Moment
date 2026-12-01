@@ -24,7 +24,7 @@ Unlike traditional punitive site blockers that act like digital prison guards—
 * **Strict Blocking Option**: Block access unconditionally without pause or pass options for periods requiring absolute focus.
 * **Opening Pause Messages**: Optional sharp, behavioral roasts (from *Mild* to *Brutal*) that puncture procrastination loops before the intervention begins.
 * **Private & Local-First**: Zero telemetry, zero analytics, zero external network requests. All data stays exclusively on your machine.
-* **Adaptive Theme System**: Clean Material 3-inspired design supporting *System*, *Light*, *Dark*, and *Sepia* themes with generous touch targets optimized for both desktop and mobile screens.
+* **Adaptive Theme System**: A flat, high-contrast design with *System*, *Light*, *Dark*, and *Calm Sepia* themes. The color you pick sets backgrounds, text and buttons together, and touch targets suit both desktop and mobile screens.
 * **Data Portability**: Full JSON backup, restore, and validation engine.
 
 ---
@@ -139,7 +139,7 @@ Moment is built on a **zero-telemetry, local-first** foundation:
 * **Zero Remote Analytics**: Moment does not contain analytics SDKs, telemetry beacons, tracking pixels, or remote error trackers.
 * **No Account Required**: Moment works entirely offline and will never require login, registration, or cloud connectivity.
 * **Local Storage Only**: All rules, collections, daily usage aggregations, and settings remain exclusively on your device in `chrome.storage.local`.
-* **Zero Browsing History Retention**: Moment does not record visited URLs or maintain a history log. Only aggregated daily active browsing durations per collection are saved (`${dateKey}:${collectionId}`).
+* **Zero Browsing History Retention**: Moment does not maintain a history log or write visited URLs to disk (a short per-tab list is held in memory so "Go Back" works). Only per-collection daily totals (active browsing duration and, if longer repeat pauses are on, a visit count) are saved (`${dateKey}:${collectionId}`).
 * **Strict CSP**: Extension pages enforce a strict Content Security Policy (`default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none';`) prohibiting inline scripts, inline style attributes, external fonts, and remote code execution.
 
 For detailed privacy disclosures, see [PRIVACY.md](PRIVACY.md).

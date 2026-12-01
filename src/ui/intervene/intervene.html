@@ -7,8 +7,8 @@
   <link rel="icon" type="image/png" sizes="32x32" href="../../icons/icon-32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="../../icons/icon-16.png">
   <link rel="stylesheet" href="../theme.css">
+  <link rel="stylesheet" href="../ui.css">
   <link rel="stylesheet" href="intervene.css">
-  <link rel="stylesheet" href="../expressive.css">
 </head>
 <body>
   <main class="intervention-card" role="region" aria-label="Moment Pause">
@@ -18,6 +18,8 @@
     </header>
 
     <div class="card-body">
+    <!-- Everything needed to decide fills the first view; the Intent Pass sits below it -->
+    <div class="first-view">
     <!-- Dedicated Behavioral Opening Message Layer -->
     <div id="openingMessageBox" class="opening-message-box is-hidden" role="note" aria-label="Pause message">
       <p id="openingMessageText" class="opening-message-text"></p>
@@ -25,6 +27,7 @@
 
     <h1 id="interventionHeadline" class="headline">Take a breath...</h1>
     <p id="interventionSubtitle" class="subtitle">Creating a moment between impulse and action.</p>
+    <p id="visitNote" class="visit-note is-hidden" role="status"></p>
 
     <!-- Dynamic Intervention Surface Area -->
     <div id="interventionArea" class="intervention-surface">
@@ -38,35 +41,36 @@
 
       <!-- Timer Display -->
       <div id="timerContainer" class="timer-container is-hidden">
+        <svg class="timer-ring" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="timer-progress-track" cx="60" cy="60" r="54"></circle>
+          <circle id="timerProgressBar" class="timer-progress-bar" cx="60" cy="60" r="54" pathLength="100"></circle>
+        </svg>
         <div id="timerDisplay" class="timer-display" role="status" aria-live="polite">5s</div>
-        <div class="timer-progress-track">
-          <div id="timerProgressBar" class="timer-progress-bar"></div>
-        </div>
       </div>
 
       <!-- Intention Text Input (Conditional) -->
       <div id="intentionBox" class="intention-box is-hidden">
-        <label for="intentionText" class="dest-label">Your Intention</label>
-        <textarea id="intentionText" class="intention-input" placeholder="What is your purpose for visiting this site right now?" rows="2"></textarea>
+        <label for="intentionText" class="dest-label">What are you here to do?</label>
+        <textarea id="intentionText" class="intention-input" placeholder="e.g. Look up one answer" rows="2"></textarea>
       </div>
     </div>
 
     <!-- Destination Preview -->
     <div class="destination-preview">
-      <span class="dest-label">Destination</span>
+      <span class="dest-label">You were heading to</span>
       <div id="destUrl" class="dest-value" tabindex="0">Loading destination...</div>
     </div>
 
     <!-- Access Scope Selector -->
     <fieldset class="unlock-scope-section">
-      <legend class="scope-legend">Access scope</legend>
+      <legend class="scope-legend">If you continue, open it in</legend>
       <div class="scope-options" role="radiogroup" aria-label="Access scope">
         <label class="scope-card selected" id="scopeCardThisTab" for="scopeThisTab">
           <input type="radio" name="unlockScope" id="scopeThisTab" value="THIS_TAB_ONLY" checked>
           <span class="scope-radio-visual" aria-hidden="true"></span>
           <div class="scope-content">
             <span class="scope-name">This tab only</span>
-            <span class="scope-desc">Access this site in the current tab.</span>
+            <span class="scope-desc">Other tabs stay paused.</span>
           </div>
         </label>
 
@@ -74,12 +78,13 @@
           <input type="radio" name="unlockScope" id="scopeAllTabs" value="ALL_TABS_UNTIL_EXPIRATION">
           <span class="scope-radio-visual" aria-hidden="true"></span>
           <div class="scope-content">
-            <span class="scope-name">All tabs until expiration</span>
-            <span class="scope-desc">Allow this site across tabs until the timer expires.</span>
+            <span class="scope-name">All tabs for now</span>
+            <span class="scope-desc">Every tab, until the access time ends.</span>
           </div>
         </label>
       </div>
     </fieldset>
+    </div>
 
     <!-- Intent Pass Option -->
     <section class="intent-pass-section" aria-label="Temporary Intent Pass">
@@ -103,8 +108,8 @@
     <div class="card-footer">
     <!-- Action Buttons -->
     <div class="actions">
-      <button id="btnComplete" class="btn btn-primary" disabled aria-disabled="true">Continue</button>
-      <button id="btnCancel" class="btn btn-secondary">Turn Back</button>
+      <button id="btnComplete" class="btn btn-secondary" disabled aria-disabled="true">Continue</button>
+      <button id="btnCancel" class="btn btn-primary">Turn back</button>
     </div>
 
     <!-- Accessible Status Message -->

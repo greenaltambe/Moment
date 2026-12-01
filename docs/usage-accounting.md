@@ -1,4 +1,4 @@
-# Moment — Usage Accounting & Active Tab Time Tracking (Phase 4)
+# Moment: Usage Accounting & Active Tab Time Tracking (Phase 4)
 
 This document details the architectural design, invariants, domain models, and operational semantics of **Phase 4: Usage Limits, Cumulative Time Budgets & Active Tab Tracking** in Moment.
 

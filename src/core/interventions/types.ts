@@ -28,6 +28,7 @@ export interface PendingIntervention {
   readonly interventionType: PauseType; // 'BREATHE' | 'TIMER' | 'CONFIRM' | 'NONE'
   readonly durationSeconds: number;
   readonly requireIntentionText: boolean;
+  readonly visitNumber?: number; // Set only for escalating pauses: which visit today this one is for
   readonly intentionText?: string | null;
   readonly createdAt: number;
   readonly updatedAt: number;

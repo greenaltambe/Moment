@@ -382,21 +382,21 @@ describe('Phase 7.1 — Theme Consistency & UI Polish', () => {
       const content = fs.readFileSync(themeCssPath, 'utf8');
 
       // Light/Base tokens
-      assert.ok(content.includes('--bg-main: #f3f7f1;'));
-      assert.ok(content.includes('--card-bg: #fbfdf9;'));
-      assert.ok(content.includes('--text-main: #0f172a;'));
+      assert.ok(content.includes('--bg-main: #f4f8f4;'));
+      assert.ok(content.includes('--card-bg: #fcfefc;'));
+      assert.ok(content.includes('--text-main: #18251b;'));
 
       // Dark tokens
-      assert.ok(content.includes('--bg-main: #101511;'));
-      assert.ok(content.includes('--card-bg: #1a211b;'));
-      assert.ok(content.includes('--text-main: #f8fafc;'));
-      assert.ok(content.includes('--text-muted: #94a3b8;'));
+      assert.ok(content.includes('--bg-main: #0b100c;'));
+      assert.ok(content.includes('--card-bg: #141c16;'));
+      assert.ok(content.includes('--text-main: #e9eeea;'));
+      assert.ok(content.includes('--text-muted: #a2afa4;'));
 
       // Sepia tokens
-      assert.ok(content.includes('--bg-main: #fbf0d9;'));
-      assert.ok(content.includes('--card-bg: #fdf6e2;'));
-      assert.ok(content.includes('--text-main: #433422;'));
-      assert.ok(content.includes('--text-muted: #79664f;'));
+      assert.ok(content.includes('--bg-main: #f5e8cf;'));
+      assert.ok(content.includes('--card-bg: #fcf4e2;'));
+      assert.ok(content.includes('--text-main: #3a2f18;'));
+      assert.ok(content.includes('--text-muted: #64563b;'));
 
       // Modal backdrop & focus ring
       assert.ok(content.includes('--modal-backdrop:'));

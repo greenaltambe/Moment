@@ -5,6 +5,7 @@
  */
 
 import { InterventionStatus, PendingIntervention } from './types.js';
+import { MAX_ESCALATED_PAUSE_SECONDS } from '../../shared/constants.js';
 
 export const MAX_PENDING_INTERVENTION_LIFETIME_MS = 15 * 60 * 1000; // 15 minutes
 
@@ -86,12 +87,25 @@ export function transitionIntervention(
 }
 
 /**
- * Minimum time the pause must have been on screen before completion is accepted.
- * BREATHE is capped because the breathing exercise itself has a fixed length.
+ * Wait for the Nth visit of the day when a pause escalates: the base wait, doubled for each
+ * earlier visit, up to MAX_ESCALATED_PAUSE_SECONDS.
  */
-export function requiredPauseMs(interventionType: string, durationSeconds: number): number {
+export function escalatedPauseSeconds(baseSeconds: number, visitNumber: number): number {
+  return Math.min(MAX_ESCALATED_PAUSE_SECONDS, baseSeconds * 2 ** (Math.max(1, visitNumber) - 1));
+}
+
+/**
+ * Minimum time the pause must have been on screen before completion is accepted.
+ * BREATHE is capped because the breathing exercise itself has a fixed length, unless the pause
+ * escalates, in which case the exercise repeats for the whole duration.
+ */
+export function requiredPauseMs(
+  interventionType: string,
+  durationSeconds: number,
+  isEscalated = false
+): number {
   const secs = Number.isFinite(durationSeconds) && durationSeconds > 0 ? durationSeconds : 0;
-  if (interventionType === 'BREATHE') return Math.min(secs, 10) * 1000;
+  if (interventionType === 'BREATHE') return (isEscalated ? secs : Math.min(secs, 10)) * 1000;
   if (interventionType === 'TIMER') return secs * 1000;
   return 0; // CONFIRM / NONE: no mandatory wait
 }
@@ -104,7 +118,11 @@ export function hasPauseElapsed(
   now: number,
   toleranceMs: number = 1500
 ): boolean {
-  const required = requiredPauseMs(intervention.interventionType, intervention.durationSeconds);
+  const required = requiredPauseMs(
+    intervention.interventionType,
+    intervention.durationSeconds,
+    intervention.visitNumber !== undefined
+  );
   if (required <= 0) return true;
   const start = intervention.presentedAt ?? intervention.createdAt;
   return now - start >= required - toleranceMs;

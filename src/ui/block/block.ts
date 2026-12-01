@@ -1,6 +1,7 @@
 import { sanitizeUrlForDisplay, isSafeDestination } from '../../shared/urls.js';
 import '../../shared/types.js';
 import { initTheme } from '../theme.js';
+import { leaveGate } from '../leave-gate.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   initTheme();
@@ -26,13 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
     reasonDesc.textContent = customMessage.trim();
   }
 
-  btnBack.addEventListener('click', () => {
-    if (window.history.length > 1) {
-      window.history.back();
-    } else {
-      window.location.replace('about:blank');
-    }
-  });
+  btnBack.addEventListener('click', leaveGate);
 
   btnClose.addEventListener('click', () => {
     if (typeof chrome !== 'undefined' && chrome.tabs?.getCurrent) {

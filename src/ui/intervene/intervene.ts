@@ -11,6 +11,7 @@
 import { sanitizeUrlForDisplay } from '../../shared/urls.js';
 import '../../shared/types.js';
 import { initTheme } from '../theme.js';
+import { leaveGate } from '../leave-gate.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   initTheme();
@@ -78,12 +79,32 @@ document.addEventListener('DOMContentLoaded', () => {
   let timerInterval: ReturnType<typeof setInterval> | null = null;
   let isTimerCompleted = false;
   let customOpeningMessage: string | null = null;
+  let activeVisitNumber = 0; // Above 0 only for escalating pauses
+  let isLeaving = false; // True while this page is on its way somewhere else
 
-  // Check user motion preferences
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // A timed pause only advances while the page is on screen. The running mode fills these in.
+  let holdPause = () => {};
+  let resumePause = () => {};
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') resumePause();
+    else holdPause();
+  });
+
+  const RENEWED_AT_KEY = 'momentPauseRenewedAt';
+  const RENEW_LOOP_WINDOW_MS = 5000;
+
+  // Motion can be reduced by the operating system or in Moment's settings. Asked each time,
+  // because the setting arrives from the background and can change while the page is open.
+  const systemReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const prefersReducedMotion = () =>
+    systemReducedMotion || document.documentElement.getAttribute('data-reduced-motion') === 'true';
 
   // Query background for authoritative intervention state
   if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+    const justRenewed =
+      Date.now() - Number(sessionStorage.getItem(RENEWED_AT_KEY) || 0) < RENEW_LOOP_WINDOW_MS;
+
     chrome.runtime.sendMessage(
       {
         type: 'GET_INTERVENTION',
@@ -91,7 +112,17 @@ document.addEventListener('DOMContentLoaded', () => {
         nonce,
       },
       (res: any) => {
+        // Never run a timer that can't be completed
+        if (res?.stale) {
+          if (justRenewed) {
+            statusMsg.textContent = 'Could not start a new pause. Open the site again to retry.';
+          } else {
+            renewPause();
+          }
+          return;
+        }
         if (res && res.success && res.data) {
+          activeVisitNumber = res.data.visitNumber || 0;
           activeInterventionType = res.data.interventionType;
           activeDurationSeconds = res.data.durationSeconds;
           requireIntentionText = res.data.requireIntentionText;
@@ -105,18 +136,78 @@ document.addEventListener('DOMContentLoaded', () => {
             }
           }
           if (res.data.collectionName) {
-            subtitleEl.textContent = `Paused according to '${res.data.collectionName}' boundaries.`;
+            subtitleEl.textContent = `Paused by your '${res.data.collectionName}' collection.`;
           }
         }
         setupInterventionUI();
+        if (justRenewed) {
+          statusMsg.textContent = 'Your earlier pause was no longer valid, so a new one has started.';
+        }
       }
     );
+
+    // The pause may have expired, or been outgrown, while the tab was in the background
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible' || isLeaving) return;
+      chrome.runtime.sendMessage({ type: 'GET_INTERVENTION', tabId, nonce }, (res: any) => {
+        if (res?.stale && !isLeaving) renewPause();
+      });
+    });
   } else {
     // Standalone / demo fallback
     setupInterventionUI();
   }
 
+  /** Swaps this page for a freshly issued pause (or the destination, if it is allowed now). */
+  function renewPause() {
+    isLeaving = true;
+    holdPause();
+    resumePause = () => {};
+    btnComplete.disabled = true;
+    btnComplete.setAttribute('aria-disabled', 'true');
+    statusMsg.textContent = 'Starting a new pause...';
+
+    chrome.runtime.sendMessage({ type: 'RENEW_INTERVENTION', targetUrl }, (res: any) => {
+      if (res?.success && res.data?.url) {
+        sessionStorage.setItem(RENEWED_AT_KEY, String(Date.now()));
+        window.location.replace(res.data.url);
+      } else {
+        isLeaving = false;
+        statusMsg.textContent = `Could not start a new pause: ${res?.error || 'Unknown error'}`;
+      }
+    });
+  }
+
+  /** An escalating pause also has to finish before an Intent Pass can be requested. */
+  function syncIntentPassButtons() {
+    const reason = document.getElementById('intentPassReason') as HTMLTextAreaElement | null;
+    const hasReason = (reason?.value.trim().length ?? 0) >= 3;
+    const mustWait = activeVisitNumber > 0 && !isTimerCompleted;
+    document
+      .querySelectorAll<HTMLButtonElement>('.btn-intent-duration')
+      .forEach((b) => (b.disabled = !hasReason || mustWait));
+  }
+
+  /** Explains why the wait has grown. Nothing to explain on the first visit of the day. */
+  function showVisitNote(waitSeconds: number) {
+    if (activeVisitNumber < 2) return;
+    const lastTwo = activeVisitNumber % 100;
+    const suffix =
+      lastTwo >= 11 && lastTwo <= 13
+        ? 'th'
+        : ['th', 'st', 'nd', 'rd'][activeVisitNumber % 10] || 'th';
+    const minutes = Math.floor(waitSeconds / 60);
+    const seconds = waitSeconds % 60;
+    const wait = minutes ? `${minutes} min${seconds ? ` ${seconds} sec` : ''}` : `${seconds} seconds`;
+
+    const visitNote = document.getElementById('visitNote')!;
+    visitNote.textContent = `${activeVisitNumber}${suffix} visit today. This pause lasts ${wait}.`;
+    visitNote.classList.remove('is-hidden');
+  }
+
   function updateCompletionButtonState() {
+    if (isLeaving) return;
+    if (activeVisitNumber > 0) syncIntentPassButtons();
     if (requireIntentionText) {
       const hasText = intentionInput.value.trim().length > 0;
       const canProceed = isTimerCompleted && hasText;
@@ -137,6 +228,14 @@ document.addEventListener('DOMContentLoaded', () => {
   function setupInterventionUI() {
     if (requireIntentionText) {
       intentionBox.classList.remove('is-hidden');
+    }
+
+    if (activeVisitNumber > 0) {
+      const description = document.querySelector('.intent-pass-description');
+      if (description) {
+        description.textContent =
+          'Why do you need it right now, and for how long? Available once the pause is complete.';
+      }
     }
 
     switch (activeInterventionType) {
@@ -163,7 +262,7 @@ document.addEventListener('DOMContentLoaded', () => {
     headlineEl.textContent = 'Pause for a moment';
     isTimerCompleted = true;
     updateCompletionButtonState();
-    statusMsg.textContent = 'You have full autonomy to continue or turn back.';
+    statusMsg.textContent = 'It is up to you: continue, or turn back.';
   }
 
   // MODE B: Intent Timer
@@ -171,37 +270,60 @@ document.addEventListener('DOMContentLoaded', () => {
     const totalSeconds = activeDurationSeconds > 0 ? activeDurationSeconds : 5;
     let remainingSeconds = totalSeconds;
 
-    headlineEl.textContent = 'Intentional Pause';
+    headlineEl.textContent = 'Wait a moment';
     if (!customOpeningMessage) {
       subtitleEl.textContent = 'Please pause briefly before continuing.';
     }
     timerContainer.classList.remove('is-hidden');
-    timerDisplay.textContent = `${remainingSeconds}s`;
+    // Long escalated waits read better as minutes and seconds
+    const formatWait = (seconds: number) =>
+      seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    timerDisplay.textContent = formatWait(remainingSeconds);
 
     isTimerCompleted = false;
     updateCompletionButtonState();
+    showVisitNote(totalSeconds);
 
-    const startTime = Date.now();
     const durationMs = totalSeconds * 1000;
+    let bankedMs = 0; // On-screen time from before the latest interruption
+    let runningSince = 0;
 
-    timerInterval = setInterval(() => {
-      const elapsed = Date.now() - startTime;
+    const tick = () => {
+      const elapsed = bankedMs + (Date.now() - runningSince);
       const remainingMs = Math.max(0, durationMs - elapsed);
       const secondsLeft = Math.ceil(remainingMs / 1000);
 
-      timerDisplay.textContent = `${secondsLeft}s`;
+      timerDisplay.textContent = formatWait(secondsLeft);
+      // The ring empties as the wait runs (its path length is 100)
       const percent = (remainingMs / durationMs) * 100;
-      timerProgressBar.style.width = `${percent}%`;
+      timerProgressBar.style.strokeDashoffset = String(100 - percent);
 
       if (remainingMs <= 0) {
         if (timerInterval) clearInterval(timerInterval);
+        timerInterval = null;
         isTimerCompleted = true;
         timerDisplay.textContent = '0s';
-        timerProgressBar.style.width = '0%';
+        timerProgressBar.style.strokeDashoffset = '100';
         statusMsg.textContent = 'Pause complete. You may intentionally continue.';
         updateCompletionButtonState();
       }
-    }, 100);
+    };
+
+    holdPause = () => {
+      if (!timerInterval) return;
+      clearInterval(timerInterval);
+      timerInterval = null;
+      bankedMs += Date.now() - runningSince;
+    };
+    resumePause = () => {
+      if (timerInterval || isTimerCompleted) return;
+      runningSince = Date.now();
+      timerInterval = setInterval(tick, 100);
+      if (bankedMs > 0) statusMsg.textContent = 'The timer stopped while you were away.';
+    };
+
+    // A page opened in a background tab waits until it is looked at
+    if (document.visibilityState === 'visible') resumePause();
   }
 
   // MODE C: Calm Breathing
@@ -227,20 +349,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let currentPhaseIdx = 0;
     let cycleCount = 0;
-    const requiredCycles = 1; // 1 full cycle for standard pause
+    let phaseTimeout: ReturnType<typeof setTimeout> | null = null;
+    let wasInterrupted = false;
+    const cycleMs = phases.reduce((total, phase) => total + phase.duration, 0);
+    // One cycle for a standard pause; an escalating one repeats until its duration is covered
+    const requiredCycles = activeVisitNumber
+      ? Math.max(1, Math.ceil((activeDurationSeconds * 1000) / cycleMs))
+      : 1;
+    showVisitNote((requiredCycles * cycleMs) / 1000);
 
     function runBreathingPhase() {
       const phase = phases[currentPhaseIdx];
-      breathePhaseText.textContent = prefersReducedMotion
+      const stillOrb = prefersReducedMotion();
+      breathePhaseText.textContent = stillOrb
         ? `[Phase ${currentPhaseIdx + 1} of 4] ${phase.name}`
         : phase.name;
 
-      if (!prefersReducedMotion) {
+      if (!stillOrb) {
         breatheCircle.className = `breathe-circle ${phase.className}`;
         breathePacer.dataset.phase = phase.className;
       }
 
-      setTimeout(() => {
+      phaseTimeout = setTimeout(() => {
         currentPhaseIdx++;
         if (currentPhaseIdx >= phases.length) {
           currentPhaseIdx = 0;
@@ -248,6 +378,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (cycleCount >= requiredCycles) {
+          phaseTimeout = null;
+          if (wasInterrupted) statusMsg.textContent = '';
           breathePhaseText.textContent = 'Breathing complete. You may continue.';
           isTimerCompleted = true;
           updateCompletionButtonState();
@@ -257,13 +389,34 @@ document.addEventListener('DOMContentLoaded', () => {
       }, phase.duration);
     }
 
-    runBreathingPhase();
+    // An interrupted breath starts over from the inhale; breaths already finished still count
+    holdPause = () => {
+      if (!phaseTimeout) return;
+      clearTimeout(phaseTimeout);
+      phaseTimeout = null;
+      currentPhaseIdx = 0;
+      wasInterrupted = true;
+      breatheCircle.className = 'breathe-circle';
+    };
+    resumePause = () => {
+      if (phaseTimeout || isTimerCompleted) return;
+      if (wasInterrupted) {
+        statusMsg.textContent = 'You were away, so this breath starts again.';
+      }
+      // Style the orb at its resting size first. Without this flush it is unhidden and scaled up in
+      // the same frame, so the inhale starts at full size and never visibly grows.
+      void breatheCircle.offsetWidth;
+      runBreathingPhase();
+    };
+
+    if (document.visibilityState === 'visible') resumePause();
   }
 
   // Completion Handler
   btnComplete.addEventListener('click', () => {
     if (!isTimerCompleted) return;
 
+    isLeaving = true;
     btnComplete.disabled = true;
     btnComplete.setAttribute('aria-disabled', 'true');
     statusMsg.textContent = 'Authorizing temporary access...';
@@ -291,7 +444,10 @@ document.addEventListener('DOMContentLoaded', () => {
             statusMsg.textContent = scopeMsg;
             // Mandatory Invariant: Use window.location.replace to eliminate back-button loops
             window.location.replace(res.data.targetUrl);
+          } else if (res?.stale) {
+            renewPause();
           } else {
+            isLeaving = false;
             statusMsg.textContent = `Authorization failed: ${res?.error || 'Unknown error'}`;
             btnComplete.disabled = false;
             btnComplete.setAttribute('aria-disabled', 'false');
@@ -305,6 +461,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Cancellation Handler
   btnCancel.addEventListener('click', () => {
+    isLeaving = true;
     if (timerInterval) clearInterval(timerInterval);
 
     if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
@@ -314,13 +471,10 @@ document.addEventListener('DOMContentLoaded', () => {
           tabId,
           nonce,
         },
-        () => {
-          // Mandatory Invariant: Never history.back() to avoid revisiting the blocked URL
-          window.location.replace('about:blank');
-        }
+        () => leaveGate()
       );
     } else {
-      window.location.replace('about:blank');
+      leaveGate();
     }
   });
 
@@ -338,10 +492,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   const intentPassReason = document.getElementById('intentPassReason') as HTMLTextAreaElement | null;
-  const syncIntentPassButtons = () => {
-    const ok = (intentPassReason?.value.trim().length ?? 0) >= 3;
-    durationButtons.forEach((b) => (b.disabled = !ok));
-  };
   intentPassReason?.addEventListener('input', syncIntentPassButtons);
 
   durationButtons.forEach((btn) => {
@@ -350,6 +500,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const minutes = Math.round(durationMs / 60000);
 
       // Disable buttons while processing
+      isLeaving = true;
       durationButtons.forEach((b) => (b.disabled = true));
       btnComplete.disabled = true;
       btnComplete.setAttribute('aria-disabled', 'true');
@@ -369,7 +520,10 @@ document.addEventListener('DOMContentLoaded', () => {
               statusMsg.textContent = `Intent Pass active (${minutes}m). Loading...`;
               // Mandatory Invariant: Use window.location.replace to eliminate back-button loops
               window.location.replace(res.data.destinationUrl);
+            } else if (res?.stale) {
+              renewPause();
             } else {
+              isLeaving = false;
               statusMsg.textContent = `Could not activate Intent Pass: ${res?.error || 'Unknown error'}`;
               syncIntentPassButtons();
               btnCancel.disabled = false;

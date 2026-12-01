@@ -39,6 +39,7 @@ export const MAX_EXTENSION_INTENTION_LENGTH = 280;
 export const PAUSE_ELAPSED_TOLERANCE_MS = 1500; // slack for UI vs background timing
 export const BREATHE_PAUSE_MAX_SECONDS = 10; // the breathing exercise UI never runs longer than this requirement
 export const INTENT_PASS_MIN_WAIT_MS = 5 * 1000; // minimum time on the pause page before an Intent Pass
+export const MAX_ESCALATED_PAUSE_SECONDS = 5 * 60; // ceiling for a wait that doubles on each visit
 export const MIN_INTENT_PASS_REASON_LENGTH = 3;
 export const PASS_WARNING_LEAD_MS = 60 * 1000; // warn this long before a pass expires
 export const BUDGET_WARNING_LEAD_MS = 5 * 60 * 1000; // show remaining minutes during the last 5 minutes of a budget

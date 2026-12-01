@@ -19,9 +19,9 @@ This document provides a technical and operational explanation of Moment's priva
 
 ## 2. Browsing Data & URL Handling
 
-* **Zero Browsing History Logging**: Moment does not record visited URLs, page titles, browsing timestamps, or navigation history.
-* **In-Memory Policy Evaluation**: When you navigate to a webpage, the background process compares the destination URL in memory against your configured collection rules. Once the policy decision is rendered (allow, intervene, or block), the URL is immediately discarded.
-* **Daily Usage Aggregation**: When a collection is configured with a daily browsing limit, Moment tracks only the **cumulative active seconds** spent on matching sites for that calendar day, stored as a simple duration counter (e.g., `2026-09-14:col_social -> 420 seconds`). Individual sites or visits within that collection are not tracked or saved.
+* **Zero Browsing History Logging**: Moment does not log page titles, browsing timestamps, or a lasting browsing history. So that "Go Back" can return you to your previous page, it holds up to 20 recent web addresses per open tab in session memory (`storage.session`). They are never written to disk or sent anywhere, and are discarded when the tab or browser closes.
+* **In-Memory Policy Evaluation**: When you navigate to a webpage, the background process compares the destination URL in memory against your configured collection rules. Once the policy decision is rendered (allow, intervene, or block), the URL is not saved, apart from the short in-memory list described above.
+* **Daily Usage Aggregation**: When a collection is configured with a daily browsing limit, Moment tracks only the **cumulative active seconds** spent on matching sites for that calendar day, stored as a simple duration counter (e.g., `2026-09-14:col_social -> 420 seconds`). If a collection makes the pause longer on each visit, Moment also stores how many times access was granted to that collection that day. Individual sites or visits within that collection are not tracked or saved.
 
 ---
 

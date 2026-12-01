@@ -1,8 +1,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {
   ACCENTS,
-  computeAccentTokens,
+  PALETTE_PROPS,
+  SEPIA_SEED,
+  computePalette,
+  getAccentHex,
   contrastRatio,
   isValidAccentId,
   sanitizeAccentId,
@@ -30,14 +34,64 @@ describe('Accent colors', () => {
     assert.equal(sanitizeAccentId('nope'), 'moment');
   });
 
-  it('every preset is readable in light and dark (>= 4.5:1)', () => {
-    for (const a of ACCENTS) {
-      const l = computeAccentTokens(a.hex, 'light');
-      assert.ok(contrastRatio(l.onAccent, l.accent) >= 4.5, `${a.id} light on-accent`);
-      assert.ok(contrastRatio(l.accent, '#fbfdf9') >= 4.5, `${a.id} light on card`);
-      const d = computeAccentTokens(a.hex, 'dark');
-      assert.ok(contrastRatio(d.onAccent, d.accent) >= 4.5, `${a.id} dark on-accent`);
-      assert.ok(contrastRatio(d.accent, '#1a211b') >= 4.5, `${a.id} dark on card`);
+  it('keeps every text and control pairing readable for every color', () => {
+    const surfaces = ['--bg-main', '--bg-sidebar', '--card-bg', '--elevated-bg'] as const;
+    const cases = [
+      ...ACCENTS.flatMap((a) => (['light', 'dark'] as const).map((scheme) => ({ id: a.id, hex: a.hex as string, scheme }))),
+      { id: 'sepia', hex: SEPIA_SEED, scheme: 'sepia' as const },
+    ];
+    for (const { id, hex, scheme } of cases) {
+      const p = computePalette(hex, scheme);
+      const check = (fg: keyof typeof p, bg: keyof typeof p, minimum = 4.5) => {
+        const ratio = contrastRatio(p[fg], p[bg]);
+        assert.ok(ratio >= minimum, `${id} ${scheme}: ${fg} on ${bg} is ${ratio.toFixed(2)}`);
+      };
+      for (const bg of surfaces) {
+        check('--text-main', bg);
+        check('--text-muted', bg);
+        check('--accent', bg);
+        check('--danger', bg);
+        check('--warning', bg);
+      }
+      check('--text-main', '--accent-light');
+      check('--accent', '--accent-light');
+      check('--on-accent', '--accent');
+      check('--on-accent', '--accent-hover');
+      check('--on-danger', '--danger');
+      check('--on-danger', '--danger-hover');
+      check('--danger', '--danger-light');
+      check('--warning', '--warning-light');
+      check('--input-border', '--card-bg', 3);
+      check('--input-border', '--bg-main', 3);
+    }
+  });
+
+  it('tints the backgrounds with the chosen color, not only the buttons', () => {
+    const blue = computePalette(getAccentHex('gnome-blue'), 'light');
+    const pink = computePalette(getAccentHex('gnome-pink'), 'light');
+    for (const prop of ['--bg-main', '--bg-sidebar', '--card-bg', '--elevated-bg', '--border', '--text-main'] as const) {
+      assert.ok(blue[prop] !== pink[prop], prop);
+    }
+  });
+
+  it('theme.css holds the generated default and sepia palettes', () => {
+    const css = fs.readFileSync('src/ui/theme.css', 'utf8');
+    const blockAfter = (selector: string) => {
+      const start = css.indexOf('{', css.indexOf(selector));
+      return css.slice(start, css.indexOf('}', start));
+    };
+    const expected = [
+      [':root[data-effective-theme="light"]', computePalette(getAccentHex('moment'), 'light')],
+      [':root[data-effective-theme="dark"]', computePalette(getAccentHex('moment'), 'dark')],
+      [':not([data-effective-theme="sepia"])', computePalette(getAccentHex('moment'), 'dark')],
+      [':root[data-effective-theme="sepia"]', computePalette(SEPIA_SEED, 'sepia')],
+    ] as const;
+    for (const [selector, palette] of expected) {
+      const block = blockAfter(selector);
+      const values: Record<string, string> = palette;
+      for (const prop of PALETTE_PROPS) {
+        assert.ok(block.includes(`${prop}: ${values[prop]};`), `${selector} ${prop} should be ${values[prop]}`);
+      }
     }
   });
 

@@ -20,6 +20,8 @@ export interface NavigationEvent {
   readonly url: string;
   readonly frameId: number;
   readonly timestamp: number;
+  /** webNavigation transition qualifiers (commit events only), e.g. 'forward_back'. */
+  readonly transitionQualifiers?: readonly string[];
 }
 
 export interface BrowserAdapter {
@@ -27,7 +29,7 @@ export interface BrowserAdapter {
   getCurrentTab(): Promise<TabInfo | null>;
   getTab(tabId: number): Promise<TabInfo | null>;
   getAllTabs(): Promise<TabInfo[]>;
-  updateTab(tabId: number, properties: { url?: string; active?: boolean }): Promise<void>;
+  updateTab(tabId: number, properties: { url?: string; active?: boolean; loadReplace?: boolean }): Promise<void>;
   createTab(properties: { url: string; active?: boolean }): Promise<TabInfo>;
   removeTab(tabId: number): Promise<void>;
   onNavigation(listener: (nav: NavigationEvent) => void): () => void;

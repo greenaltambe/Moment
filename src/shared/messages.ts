@@ -41,7 +41,9 @@ export type MessageType =
   | 'END_SITE_PASS'
   | 'GET_BUDGET_STATUS'
   | 'REQUEST_BUDGET_EXTENSION'
-  | 'REQUEST_END_FOCUS_MODE';
+  | 'REQUEST_END_FOCUS_MODE'
+  | 'GO_BACK'
+  | 'RENEW_INTERVENTION';
 
 export interface BaseMessage {
   readonly type: MessageType;
@@ -49,6 +51,16 @@ export interface BaseMessage {
 
 export interface GetStateMessage extends BaseMessage {
   readonly type: 'GET_STATE';
+}
+
+export interface GoBackMessage extends BaseMessage {
+  readonly type: 'GO_BACK';
+}
+
+/** Sent by a pause page whose request is no longer valid, to get one that can be completed. */
+export interface RenewInterventionMessage extends BaseMessage {
+  readonly type: 'RENEW_INTERVENTION';
+  readonly targetUrl: string;
 }
 
 export interface GetCurrentTabMessage extends BaseMessage {
@@ -333,6 +345,8 @@ export type MomentMessage =
   | RequestBudgetExtensionMessage
   | GetStateMessage
   | GetCurrentTabMessage
+  | GoBackMessage
+  | RenewInterventionMessage
   | GetInterventionMessage
   | UpdateInterventionStatusMessage
   | CompleteInterventionMessage
@@ -389,7 +403,11 @@ export function isValidMessage(msg: any): msg is MomentMessage {
     case 'GET_COLLECTIONS':
     case 'GET_SETTINGS':
     case 'EXPORT_DATA':
+    case 'GO_BACK':
       return true;
+
+    case 'RENEW_INTERVENTION':
+      return typeof msg.targetUrl === 'string' && msg.targetUrl.length > 0;
 
     case 'GET_INTERVENTION':
       return (

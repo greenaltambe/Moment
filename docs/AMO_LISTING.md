@@ -6,7 +6,7 @@ This document contains the verified listing copy, technical descriptions, permis
 
 ## Basic Information
 
-* **Name**: Moment — Intentional Website Blocker
+* **Name**: Moment: Intentional Website Blocker
 * **Add-on ID (`browser_specific_settings.gecko.id`)**: `moment@greenaltambe.github.io`
 * **Slug**: `moment-intentional-blocker`
 * **Summary (Short Description)** (max 250 characters):  
@@ -41,7 +41,7 @@ Unlike traditional site blockers that act like digital prison guards—locking y
 * **Schedules & Focus Mode**: Restrict sites during specific daily hours, overnight intervals, or launch on-demand Focus Mode sessions.
 * **Strict Blocking**: Completely lock out distracting domains during scheduled periods without pause or pass escape hatches.
 * **Opening Pause Messages**: Optional sharp, behavioral roasts (from Mild to Brutal) that punctuate routine excuses before interventions begin.
-* **Beautiful Adaptive UI**: Clean Material 3-inspired design with Dark, Light, Sepia, and System themes, fully responsive on desktop and Firefox Android.
+* **Beautiful Adaptive UI**: A clear, high-contrast design with Dark, Light, Sepia, and System themes and a choice of colors, fully responsive on desktop and Firefox Android.
 
 ### 🔒 Private by Design
 

@@ -133,6 +133,9 @@ function sanitizeUsage(rawUsage: unknown): Record<string, any> {
       ...(typeof record.extensionCount === 'number' && Number.isFinite(record.extensionCount) && record.extensionCount > 0
         ? { extensionCount: Math.floor(record.extensionCount) }
         : {}),
+      ...(typeof record.pauseCount === 'number' && Number.isFinite(record.pauseCount) && record.pauseCount > 0
+        ? { pauseCount: Math.floor(record.pauseCount) }
+        : {}),
     };
   }
   return result;

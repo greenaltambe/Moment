@@ -10,6 +10,7 @@ export interface DailyUsageRecord {
   updatedAt: number; // Epoch timestamp ms
   extendedMs?: number; // Extra budget granted today via intention-gated extensions
   extensionCount?: number; // Number of extensions granted today
+  pauseCount?: number; // Times access was granted today through an escalating pause
 }
 
 export interface CollectionUsageBudget {

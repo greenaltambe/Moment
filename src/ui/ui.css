@@ -1,0 +1,340 @@
+/**
+ * Moment: Shared Components
+ * Loaded after theme.css and before each page's stylesheet. Flat surfaces, hairline
+ * dividers and one filled button per view. Every color comes from a theme token.
+ */
+
+body {
+  margin: 0;
+  background: var(--bg-main);
+  color: var(--text-main);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, h3, h4, p {
+  margin: 0;
+}
+
+h1, h2, h3, h4 {
+  line-height: 1.25;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+/* ---------- Brand ---------- */
+.brand-icon {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  min-height: var(--touch-target-min);
+  padding: 8px 18px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-main);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.btn-sm {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 13.5px;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.btn-secondary {
+  background: var(--card-bg);
+  border-color: var(--input-border);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--elevated-bg);
+}
+
+.btn-ghost {
+  color: var(--text-muted);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--elevated-bg);
+  color: var(--text-main);
+}
+
+.btn-outline-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.btn-outline-danger:hover:not(:disabled) {
+  background: var(--danger-light);
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--danger-hover);
+}
+
+.btn.text-danger {
+  color: var(--danger);
+}
+
+.btn.text-danger:hover:not(:disabled) {
+  background: var(--danger-light);
+}
+
+/* A disabled button reads as unavailable by shape and color, not by fading into the page */
+.btn:disabled {
+  background: var(--elevated-bg);
+  border-color: var(--border);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+/* ---------- Text fields ---------- */
+.form-input,
+.form-select,
+.intention-input,
+.extension-input {
+  width: 100%;
+  min-height: var(--touch-target-min);
+  padding: 10px 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-md);
+  background: var(--input-bg);
+  color: var(--text-main);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+textarea.form-input,
+.intention-input,
+.extension-input {
+  resize: vertical;
+}
+
+.form-input::placeholder,
+.intention-input::placeholder,
+.extension-input::placeholder {
+  color: var(--text-muted);
+}
+
+.form-input:focus-visible,
+.form-select:focus-visible,
+.intention-input:focus-visible,
+.extension-input:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 0;
+  border-color: var(--accent);
+}
+
+/* Select chevron drawn with gradients: the extension CSP blocks data: images */
+.form-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  cursor: pointer;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+    linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+  background-position: calc(100% - 20px) 52%, calc(100% - 14px) 52%;
+  background-size: 6px 6px, 6px 6px;
+  background-repeat: no-repeat;
+}
+
+.form-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.field-hint {
+  display: block;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.field-error {
+  display: block;
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.field-error:empty {
+  display: none;
+}
+
+/* ---------- Radios, checkboxes, switch ---------- */
+.radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.radio-option,
+.checkbox-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-height: var(--touch-target-min);
+  padding: 6px 12px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.radio-option:hover,
+.checkbox-option:hover {
+  background: var(--elevated-bg);
+}
+
+.radio-option:has(input:checked) {
+  background: var(--accent-light);
+  border-color: var(--accent);
+}
+
+.radio-option:has(input:focus-visible),
+.checkbox-option:has(input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* A choice with a name and one line explaining it */
+.option-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.option-title {
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.option-desc {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.radio-option:has(input:checked) .option-desc {
+  color: var(--text-main);
+}
+
+.radio-option input[type="radio"],
+.checkbox-option input[type="checkbox"],
+.focus-collection-item input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex-shrink: 0;
+  display: inline-grid;
+  place-content: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  box-sizing: border-box;
+  border: 2px solid var(--input-border);
+  background: var(--card-bg);
+  cursor: pointer;
+}
+
+.radio-option input[type="radio"] {
+  border-radius: var(--radius-full);
+}
+
+.radio-option input[type="radio"]:checked {
+  border: 6px solid var(--accent);
+}
+
+.checkbox-option input[type="checkbox"],
+.focus-collection-item input[type="checkbox"] {
+  border-radius: 5px;
+}
+
+.checkbox-option input[type="checkbox"]:checked,
+.focus-collection-item input[type="checkbox"]:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.checkbox-option input[type="checkbox"]:checked::after,
+.focus-collection-item input[type="checkbox"]:checked::after {
+  content: "";
+  width: 4px;
+  height: 9px;
+  border: solid var(--on-accent);
+  border-width: 0 2.5px 2.5px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+
+/* ---------- Status text ---------- */
+.status-msg {
+  color: var(--text-muted);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.status-msg.error {
+  color: var(--danger);
+}
+
+.status-msg.success {
+  color: var(--accent);
+}
+
+/* ---------- Scrollbars & selection ---------- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--input-border) transparent;
+}
+
+::selection {
+  background: var(--accent-light);
+  color: var(--text-main);
+}
+
+/* ---------- Motion preference set inside Moment ---------- */
+:root[data-reduced-motion="true"] *,
+:root[data-reduced-motion="true"] *::before,
+:root[data-reduced-motion="true"] *::after {
+  animation: none !important;
+  transition: none !important;
+}

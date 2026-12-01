@@ -20,7 +20,7 @@ import {
   getLocalDateKey,
   getUsageRecordKey,
 } from '../../core/usage/accounting.js';
-import { ACCENTS, AccentGroup, sanitizeAccentId } from '../../shared/accent.js';
+import { ACCENTS, computePalette, sanitizeAccentId } from '../../shared/accent.js';
 import { initTheme, applyTheme, setAccentPreferences } from '../theme.js';
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -61,6 +61,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const colTimerDurationGroup = document.getElementById('colTimerDurationGroup')!;
   const colTimerSeconds = document.getElementById('colTimerSeconds') as HTMLInputElement;
   const colRequireIntention = document.getElementById('colRequireIntention') as HTMLInputElement;
+  const colEscalatePause = document.getElementById('colEscalatePause') as HTMLInputElement;
+  const colEscalateOption = document.getElementById('colEscalateOption') as HTMLElement;
   const interventionSettingsGroup = document.getElementById('interventionSettingsGroup')!;
   const colCustomBlockMessage = document.getElementById('colCustomBlockMessage') as HTMLInputElement;
   const colOpeningMessagesGroup = document.getElementById('colOpeningMessagesGroup')!;
@@ -142,20 +144,20 @@ document.addEventListener('DOMContentLoaded', () => {
   // Navigation Descriptions
   const navDescriptions: Record<string, { title: string; desc: string }> = {
     collections: {
-      title: 'Collections & Rules',
-      desc: 'Group websites together to apply mindful boundaries and time limits.',
+      title: 'Collections',
+      desc: 'Group websites, then choose what happens when you visit them.',
     },
     settings: {
-      title: 'General Settings',
-      desc: 'Personalize appearance, time format, and motion preferences.',
+      title: 'Settings',
+      desc: 'Appearance, time format and access.',
     },
     'import-export': {
-      title: 'Import / Export',
-      desc: 'Backup and restore your collections, rules, and boundaries.',
+      title: 'Backup',
+      desc: 'Save your setup to a file, or restore it.',
     },
     privacy: {
-      title: 'About & Privacy',
-      desc: 'Review local-first architecture and system information.',
+      title: 'Privacy',
+      desc: 'What Moment stores, and where.',
     },
   };
 
@@ -225,12 +227,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (activeStats.length === 0) {
       const emptyMsg = document.createElement('div');
       emptyMsg.className = 'usage-stat-empty';
-      emptyMsg.textContent = 'No active browsing time recorded today yet. Mindful boundaries are active.';
+      emptyMsg.textContent = 'No time recorded yet today.';
       todayUsageList.appendChild(emptyMsg);
     } else {
       for (const stat of activeStats) {
-        const chip = document.createElement('div');
-        chip.className = 'usage-stat-chip';
+        const row = document.createElement('div');
+        row.className = 'usage-stat-chip';
 
         const dot = document.createElement('span');
         dot.className = 'usage-stat-dot';
@@ -245,15 +247,24 @@ document.addEventListener('DOMContentLoaded', () => {
         const usedStr = formatDuration(stat.usedMs);
         if (stat.limitMs !== null) {
           const limitStr = formatDuration(stat.limitMs);
-          time.textContent = `${usedStr} / ${limitStr}`;
+          time.textContent = `${usedStr} of ${limitStr}`;
         } else {
-          time.textContent = `${usedStr} spent`;
+          time.textContent = usedStr;
         }
 
-        chip.appendChild(dot);
-        chip.appendChild(name);
-        chip.appendChild(time);
-        todayUsageList.appendChild(chip);
+        row.append(dot, name, time);
+
+        // A bar only where there is a limit to measure against
+        if (stat.limitMs) {
+          const track = document.createElement('span');
+          track.className = 'usage-stat-track';
+          const fill = document.createElement('span');
+          fill.className = stat.usedMs >= stat.limitMs ? 'usage-stat-fill exhausted' : 'usage-stat-fill';
+          fill.style.width = `${Math.min(100, (stat.usedMs / stat.limitMs) * 100)}%`;
+          track.appendChild(fill);
+          row.appendChild(track);
+        }
+        todayUsageList.appendChild(row);
       }
     }
 
@@ -261,6 +272,39 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // --- COLLECTIONS & RULES RENDERING ---
+  const RULE_TYPE_LABELS: Record<TargetRuleType, string> = {
+    WEBSITE: 'Whole website',
+    EXACT_HOST: 'This host only',
+    PATH_PREFIX: 'Pages under this path',
+    EXACT_PAGE: 'This page only',
+    GLOB: 'Wildcard',
+  };
+
+  /** Says in plain words what visiting a site in this collection does, and when. */
+  function describeCollection(col: Collection): string {
+    const pause = col.boundary?.pause;
+    let action: string;
+    if (col.dailyLimitMs) {
+      action = `Open for ${Math.round(col.dailyLimitMs / 60000)} minutes a day, then blocked until midnight.`;
+    } else if (pause?.type === 'NONE') {
+      action = 'Blocked.';
+    } else if (pause?.type === 'TIMER') {
+      action = `${pause.durationSeconds}-second wait before the site opens.`;
+    } else if (pause?.type === 'CONFIRM') {
+      action = 'Asks you to confirm before the site opens.';
+    } else {
+      action = 'Breathing pause before the site opens.';
+    }
+    if (!col.dailyLimitMs && pause?.escalate) action += ' The wait grows with each visit.';
+
+    const schedule = col.boundary.schedule;
+    const when =
+      schedule.enabled && schedule.intervals.length > 0
+        ? formatScheduleNaturalLanguage(schedule)
+        : 'Always on';
+    return `${action} ${when}.`;
+  }
+
   async function loadCollections(): Promise<Record<string, Collection>> {
     return new Promise((resolve) => {
       if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
@@ -289,15 +333,15 @@ document.addEventListener('DOMContentLoaded', () => {
       emptyCard.className = 'empty-state-card';
 
       const h3 = document.createElement('h3');
-      h3.textContent = 'No Collections Yet';
+      h3.textContent = 'No collections yet';
 
       const p = document.createElement('p');
-      p.textContent = 'Create your first collection to group websites and apply mindful boundaries.';
+      p.textContent = 'A collection is a group of websites that share the same pause, block or time limit.';
 
       const btnEmptyCreate = document.createElement('button');
       btnEmptyCreate.id = 'btnEmptyCreate';
       btnEmptyCreate.className = 'btn btn-primary';
-      btnEmptyCreate.textContent = '+ Create First Collection';
+      btnEmptyCreate.textContent = 'Create your first collection';
       btnEmptyCreate.addEventListener('click', () => openCollectionModal(null));
 
       emptyCard.append(h3, p, btnEmptyCreate);
@@ -308,21 +352,6 @@ document.addEventListener('DOMContentLoaded', () => {
     for (const col of colList) {
       const card = document.createElement('div');
       card.className = 'collection-card';
-
-      // Header summary badges
-      const ruleCount = col.targets.length;
-      const ruleCountText = `${ruleCount} rule${ruleCount === 1 ? '' : 's'}`;
-
-      let limitBadge = 'No limit';
-      if (col.dailyLimitMs !== null && col.dailyLimitMs !== undefined) {
-        const mins = Math.round(col.dailyLimitMs / 60000);
-        limitBadge = `${mins}m daily limit`;
-      }
-
-      let scheduleBadge = 'Always active';
-      if (col.boundary.schedule.enabled && col.boundary.schedule.intervals.length > 0) {
-        scheduleBadge = formatScheduleNaturalLanguage(col.boundary.schedule);
-      }
 
       // Check if collection has exceptions
       const hasExceptions = col.targets.some((t) => t.isException);
@@ -342,35 +371,17 @@ document.addEventListener('DOMContentLoaded', () => {
       colTitle.className = 'col-name';
       colTitle.textContent = col.name;
 
-      const badgeRules = document.createElement('span');
-      badgeRules.className = 'badge';
-      badgeRules.textContent = ruleCountText;
+      const summary = document.createElement('p');
+      summary.className = 'col-summary';
+      summary.textContent = describeCollection(col);
 
-      const badgeLimit = document.createElement('span');
-      badgeLimit.className = `badge ${col.dailyLimitMs ? 'badge-warning' : ''}`.trim();
-      badgeLimit.textContent = limitBadge;
-
-      const badgeSched = document.createElement('span');
-      badgeSched.className = `badge ${col.boundary.schedule.enabled ? 'badge-info' : ''}`.trim();
-      badgeSched.textContent = scheduleBadge;
-
-      const isStrict = col.boundary?.pause?.type === 'NONE';
-      const badgeEnf = document.createElement('span');
-      badgeEnf.className = `badge ${isStrict ? 'badge-danger' : 'badge-neutral'}`.trim();
-      badgeEnf.textContent = isStrict ? 'Strict Block' : 'Mindful Pause';
-
-      headerLeft.append(colorDot, colTitle, badgeEnf, badgeRules, badgeLimit, badgeSched);
+      headerLeft.append(colorDot, colTitle, summary);
 
       const headerActions = document.createElement('div');
       headerActions.className = 'col-header-actions';
 
-      const btnAddRule = document.createElement('button');
-      btnAddRule.className = 'btn btn-sm btn-secondary btn-add-rule';
-      btnAddRule.dataset.colId = col.id;
-      btnAddRule.textContent = '+ Add Rule';
-
       const btnEditCol = document.createElement('button');
-      btnEditCol.className = 'btn btn-sm btn-ghost btn-edit-col';
+      btnEditCol.className = 'btn btn-sm btn-secondary btn-edit-col';
       btnEditCol.dataset.colId = col.id;
       btnEditCol.textContent = 'Edit';
 
@@ -379,7 +390,7 @@ document.addEventListener('DOMContentLoaded', () => {
       btnDelCol.dataset.colId = col.id;
       btnDelCol.textContent = 'Delete';
 
-      headerActions.append(btnAddRule, btnEditCol, btnDelCol);
+      headerActions.append(btnEditCol, btnDelCol);
       header.append(headerLeft, headerActions);
 
       // Build table container
@@ -391,19 +402,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const thead = document.createElement('thead');
       const headerTr = document.createElement('tr');
-      const thPattern = document.createElement('th');
-      thPattern.className = 'col-pattern';
-      thPattern.textContent = 'Pattern';
-      const thMode = document.createElement('th');
-      thMode.className = 'col-mode';
-      thMode.textContent = 'Mode';
-      const thPolicy = document.createElement('th');
-      thPolicy.className = 'col-policy';
-      thPolicy.textContent = 'Policy';
-      const thActions = document.createElement('th');
-      thActions.className = 'col-actions';
-      thActions.textContent = 'Actions';
-      headerTr.append(thPattern, thMode, thPolicy, thActions);
+      for (const [className, label] of [['col-pattern', 'Address'], ['col-mode', 'Matches'], ['col-actions', 'Actions']]) {
+        const th = document.createElement('th');
+        th.className = className;
+        th.textContent = label;
+        headerTr.appendChild(th);
+      }
       thead.appendChild(headerTr);
 
       const tbody = document.createElement('tbody');
@@ -411,23 +415,23 @@ document.addEventListener('DOMContentLoaded', () => {
       table.append(thead, tbody);
       tableContainer.appendChild(table);
 
-      card.append(header, tableContainer);
+      const btnAddRule = document.createElement('button');
+      btnAddRule.className = 'btn btn-sm btn-ghost btn-add-rule';
+      btnAddRule.dataset.colId = col.id;
+      btnAddRule.textContent = '+ Add website';
 
-      if (hasExceptions) {
-        const callout = document.createElement('div');
-        callout.className = 'info-callout';
-        const strong = document.createElement('strong');
-        strong.textContent = 'Precedence Invariant: ';
-        callout.append(strong, document.createTextNode('More-specific rules can still override exceptions within this collection.'));
-        card.appendChild(callout);
-      }
+      const cardFooter = document.createElement('div');
+      cardFooter.className = 'col-footer';
+      cardFooter.appendChild(btnAddRule);
+
+      card.append(header, tableContainer);
 
       if (col.targets.length === 0) {
         const emptyRow = document.createElement('tr');
         const emptyTd = document.createElement('td');
-        emptyTd.colSpan = 4;
+        emptyTd.colSpan = 3;
         emptyTd.className = 'rules-table-empty';
-        emptyTd.textContent = 'No rules in this collection. Click "+ Add Rule" to add websites or domains.';
+        emptyTd.textContent = 'No websites yet, so this collection does nothing.';
         emptyRow.appendChild(emptyTd);
         tbody.appendChild(emptyRow);
       } else {
@@ -439,22 +443,14 @@ document.addEventListener('DOMContentLoaded', () => {
           tdPattern.textContent = target.pattern;
 
           const tdMode = document.createElement('td');
-          const badgeMode = document.createElement('span');
-          badgeMode.className = 'badge';
-          badgeMode.textContent = target.type;
-          tdMode.appendChild(badgeMode);
-
-          const tdPolicy = document.createElement('td');
-          const badgePolicy = document.createElement('span');
+          tdMode.className = 'rule-mode';
+          tdMode.textContent = RULE_TYPE_LABELS[target.type] || target.type;
           if (target.isException) {
-            badgePolicy.className = 'badge badge-warning';
-            badgePolicy.title = 'More-specific rules can still override this exception';
-            badgePolicy.textContent = 'Exception (Allow)';
-          } else {
-            badgePolicy.className = 'badge badge-emerald';
-            badgePolicy.textContent = 'Restricted';
+            const badge = document.createElement('span');
+            badge.className = 'badge';
+            badge.textContent = 'Allowed';
+            tdMode.appendChild(badge);
           }
-          tdPolicy.appendChild(badgePolicy);
 
           const tdActions = document.createElement('td');
           tdActions.className = 'text-right';
@@ -463,20 +459,30 @@ document.addEventListener('DOMContentLoaded', () => {
           btnEditRule.className = 'btn btn-sm btn-ghost btn-edit-rule';
           btnEditRule.dataset.colId = col.id;
           btnEditRule.dataset.ruleId = target.id;
+          btnEditRule.setAttribute('aria-label', `Edit ${target.pattern}`);
           btnEditRule.textContent = 'Edit';
 
           const btnDelRule = document.createElement('button');
           btnDelRule.className = 'btn btn-sm btn-ghost text-danger btn-del-rule';
           btnDelRule.dataset.colId = col.id;
           btnDelRule.dataset.ruleId = target.id;
+          btnDelRule.setAttribute('aria-label', `Delete ${target.pattern}`);
           btnDelRule.textContent = 'Delete';
 
           tdActions.append(btnEditRule, btnDelRule);
-          tr.append(tdPattern, tdMode, tdPolicy, tdActions);
+          tr.append(tdPattern, tdMode, tdActions);
           tbody.appendChild(tr);
         }
       }
 
+      if (hasExceptions) {
+        const callout = document.createElement('p');
+        callout.className = 'info-callout';
+        callout.textContent = 'A more specific rule can still block part of an allowed address.';
+        card.appendChild(callout);
+      }
+
+      card.appendChild(cardFooter);
       collectionListContainer.appendChild(card);
     }
 
@@ -528,7 +534,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- COLLECTION MODAL ---
   function openCollectionModal(col: Collection | null) {
     rememberFocus();
-    collectionModalTitle.textContent = col ? 'Edit Collection' : 'New Collection';
+    collectionModalTitle.textContent = col ? 'Edit collection' : 'New collection';
     collectionModalId.value = col ? col.id : '';
     collectionModalName.value = col ? col.name : '';
     collectionModalNameError.textContent = '';
@@ -578,6 +584,8 @@ document.addEventListener('DOMContentLoaded', () => {
     colTimerDurationGroup.classList.toggle('is-hidden', pauseType !== 'TIMER');
     colTimerSeconds.value = String(col?.boundary?.pause?.durationSeconds || 15);
     colRequireIntention.checked = Boolean(col?.boundary?.pause?.requireIntentionText);
+    colEscalatePause.checked = Boolean(col?.boundary?.pause?.escalate);
+    colEscalateOption.classList.toggle('is-hidden', pauseType === 'CONFIRM');
 
     // Opening Message & Intensity
     const opMode = col?.openingMessageMode || 'NONE';
@@ -670,6 +678,7 @@ document.addEventListener('DOMContentLoaded', () => {
   collectionForm.querySelectorAll<HTMLInputElement>('input[name="colPauseType"]').forEach((radio) => {
     radio.addEventListener('change', () => {
       colTimerDurationGroup.classList.toggle('is-hidden', !(radio.value === 'TIMER' && radio.checked));
+      colEscalateOption.classList.toggle('is-hidden', radio.value === 'CONFIRM' && radio.checked);
     });
   });
 
@@ -824,6 +833,7 @@ document.addEventListener('DOMContentLoaded', () => {
         type: finalPauseType,
         durationSeconds: finalDurationSeconds,
         requireIntentionText: finalRequireIntention,
+        escalate: !isStrict && chosenPauseType !== 'CONFIRM' && colEscalatePause.checked,
       },
       action: { type: 'BLOCK_PAGE', redirectUrl: null },
       strictMode: isStrict,
@@ -917,7 +927,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function openRuleModal(colId: string, rule: Target | null) {
     rememberFocus();
     const col = collectionsState[colId];
-    ruleModalTitle.textContent = rule ? `Edit Rule (${col?.name || 'Collection'})` : `Add Rule to ${col?.name || 'Collection'}`;
+    ruleModalTitle.textContent = rule ? `Edit website in ${col?.name || 'collection'}` : `Add website to ${col?.name || 'collection'}`;
     ruleModalCollectionId.value = colId;
     ruleModalRuleId.value = rule ? rule.id : '';
     ruleModalPattern.value = rule ? rule.pattern : '';
@@ -974,7 +984,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (ruleId && !latestCols[colId].targets.some((t) => t.id === ruleId)) {
-      showAlert('This rule was deleted in another window or tab.', 'error');
+      showAlert('This website was deleted in another window or tab.', 'error');
       ruleModal.close();
       restoreFocus();
       renderCollections(latestCols);
@@ -1000,7 +1010,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ruleModalPatternError.textContent = res?.error || 'Failed to update rule';
         return;
       }
-      showAlert(`Rule "${patternVal.sanitized}" updated.`);
+      showAlert(`"${patternVal.sanitized}" updated.`);
     } else {
       // CREATE RULE
       const res: any = await new Promise((resolve) => {
@@ -1017,7 +1027,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ruleModalPatternError.textContent = res?.error || 'Failed to add rule';
         return;
       }
-      showAlert(`Rule "${patternVal.sanitized}" added.`);
+      showAlert(`"${patternVal.sanitized}" added.`);
     }
 
     ruleModal.close();
@@ -1054,8 +1064,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function confirmDeleteCollection(colId: string, colName: string) {
     openConfirmModal(
-      'Delete Collection',
-      `Are you sure you want to delete "${colName}"? All rules within this collection will be permanently removed.`,
+      'Delete collection',
+      `Are you sure you want to delete "${colName}"? All websites in this collection will be permanently removed.`,
       async () => {
         const latestCols = await loadCollections();
         if (!latestCols[colId]) {
@@ -1084,12 +1094,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function confirmDeleteRule(colId: string, ruleId: string, pattern: string) {
     openConfirmModal(
-      'Delete Rule',
-      `Are you sure you want to delete rule "${pattern}"?`,
+      'Delete website',
+      `Are you sure you want to delete "${pattern}" from this collection?`,
       async () => {
         const latestCols = await loadCollections();
         if (!latestCols[colId] || !latestCols[colId].targets.some((t) => t.id === ruleId)) {
-          showAlert('This rule was already deleted in another window or tab.', 'error');
+          showAlert('This website was already deleted in another window or tab.', 'error');
           renderCollections(latestCols);
           return;
         }
@@ -1103,11 +1113,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         if (res?.success) {
-          showAlert(`Rule "${pattern}" removed.`);
+          showAlert(`"${pattern}" deleted.`);
           const updated = await loadCollections();
           renderCollections(updated);
         } else {
-          showAlert(res?.error || 'Failed to remove rule.', 'error');
+          showAlert(res?.error || 'Failed to delete website.', 'error');
         }
       }
     );
@@ -1142,47 +1152,30 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Accent color swatches (one grid per appearance)
-  const ACCENT_GROUP_LABELS: Record<AccentGroup, string> = {
-    moment: 'Moment',
-    gnome: 'GNOME',
-    firefox: 'Firefox',
-  };
-
+  // Color tiles (one grid per appearance), each previewing the palette it produces
   function buildAccentGrid(container: HTMLElement | null, name: 'accentLight' | 'accentDark') {
     if (!container) return;
-    (['moment', 'gnome', 'firefox'] as AccentGroup[]).forEach((group) => {
-      const groupEl = document.createElement('div');
-      groupEl.className = 'accent-group';
-      const title = document.createElement('span');
-      title.className = 'accent-group-title';
-      title.textContent = ACCENT_GROUP_LABELS[group];
-      groupEl.appendChild(title);
-
-      const row = document.createElement('div');
-      row.className = 'accent-row';
-      ACCENTS.filter((a) => a.group === group).forEach((a) => {
-        const label = document.createElement('label');
-        label.className = 'accent-swatch';
-        const input = document.createElement('input');
-        input.type = 'radio';
-        input.name = name;
-        input.value = a.id;
-        input.setAttribute('aria-label', `${ACCENT_GROUP_LABELS[group]} ${a.label}`);
-        if (a.id === 'moment') input.checked = true;
-        const dot = document.createElement('span');
-        dot.className = 'accent-dot';
-        dot.title = a.label;
-        dot.style.setProperty('--dot', a.hex);
-        const text = document.createElement('span');
-        text.className = 'accent-name';
-        text.textContent = a.label.replace('Firefox ', '');
-        label.append(input, dot, text);
-        row.appendChild(label);
-      });
-      groupEl.appendChild(row);
-      container.appendChild(groupEl);
-    });
+    const scheme = name === 'accentDark' ? 'dark' : 'light';
+    for (const a of ACCENTS) {
+      const palette = computePalette(a.hex, scheme);
+      const label = document.createElement('label');
+      label.className = 'accent-swatch';
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = name;
+      input.value = a.id;
+      input.setAttribute('aria-label', a.label);
+      if (a.id === 'moment') input.checked = true;
+      const tile = document.createElement('span');
+      tile.className = 'accent-tile';
+      tile.style.setProperty('--tile', palette['--bg-sidebar']);
+      tile.style.setProperty('--dot', palette['--accent']);
+      const text = document.createElement('span');
+      text.className = 'accent-name';
+      text.textContent = a.label.replace('Moment Green', 'Moment');
+      label.append(input, tile, text);
+      container.appendChild(label);
+    }
   }
 
   buildAccentGrid(document.getElementById('accentGridLight'), 'accentLight');
@@ -1198,7 +1191,17 @@ document.addEventListener('DOMContentLoaded', () => {
     applyTheme(themeInput?.value || 'system');
   }
 
+  let settingsStatusTimeout: ReturnType<typeof setTimeout> | null = null;
+
+  function showSettingsStatus(message: string, className = 'status-msg') {
+    if (settingsStatusTimeout) clearTimeout(settingsStatusTimeout);
+    settingsStatusTimeout = null;
+    settingsStatusMsg.textContent = message;
+    settingsStatusMsg.className = className;
+  }
+
   tabSettings.addEventListener('change', (ev) => {
+    showSettingsStatus('Unsaved changes');
     const target = ev.target as HTMLInputElement;
     if (target?.name === 'accentLight' || target?.name === 'accentDark') previewAppearance();
   });
@@ -1235,19 +1238,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     if (res?.success) {
-      settingsStatusMsg.textContent = 'Settings saved.';
-      settingsStatusMsg.className = 'status-msg success';
+      showSettingsStatus('Settings saved.', 'status-msg success');
       applyTheme(theme);
       applyReducedMotion(reducedMotion);
     } else {
-      settingsStatusMsg.textContent = res?.error || 'Failed to save settings.';
-      settingsStatusMsg.className = 'status-msg error';
+      showSettingsStatus(res?.error || 'Failed to save settings.', 'status-msg error');
+      return;
     }
 
-    setTimeout(() => {
-      settingsStatusMsg.textContent = '';
-      settingsStatusMsg.className = 'status-msg';
-    }, 3000);
+    settingsStatusTimeout = setTimeout(() => showSettingsStatus(''), 3000);
   });
 
   // --- IMPORT / EXPORT ---

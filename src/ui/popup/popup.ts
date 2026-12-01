@@ -137,7 +137,7 @@ async function initPopup(): Promise<void> {
     // 2. Status Badge
     siteStatusBadge.className = 'status-badge';
     if (state.sitePass) {
-      siteStatusBadge.textContent = 'Access Active';
+      siteStatusBadge.textContent = 'Access open';
       siteStatusBadge.classList.add('status-allowed');
     } else if (state.intentPass) {
       siteStatusBadge.textContent = 'Intent Pass';
@@ -176,9 +176,9 @@ async function initPopup(): Promise<void> {
     // 3. Collection & Rule Indicator
     if (state.isConfigured && state.collection) {
       const ruleText = state.rule ? state.rule.pattern : 'Configured';
-      const exceptionText = state.rule?.isException ? ' • Exception' : '';
-      const focusText = state.decision.reason === 'FOCUS_MODE' ? ' • Focus Mode' : '';
-      collectionRuleIndicator.textContent = `${state.collection.name} • ${ruleText}${exceptionText}${focusText}`;
+      const exceptionText = state.rule?.isException ? ', allowed as an exception' : '';
+      const focusText = state.decision.reason === 'FOCUS_MODE' ? ', in a focus session' : '';
+      collectionRuleIndicator.textContent = `In ${state.collection.name} (${ruleText})${exceptionText}${focusText}`;
     } else if (!state.hostname) {
       collectionRuleIndicator.textContent = state.decision.explanation || 'Not managed by Moment';
     } else {

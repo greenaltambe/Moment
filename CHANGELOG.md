@@ -8,6 +8,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Changed
+- Redesigned every screen: flat surfaces, clearer labels, one main button per view, and collections described in plain sentences instead of badges.
+- The chosen color now sets backgrounds, borders, text and buttons together, with readable contrast for every preset. Calm Sepia has a matching warm brown.
+- On the pause page, "Turn back" is now the highlighted button, the timer is a ring, and "Need access right now?" always sits below the first screen.
+- Settings keeps the Save button in view and shows when there are unsaved changes.
+- Simpler app icon. The extension name uses a colon instead of a dash.
+
+### Added
+- Optional per-collection setting that makes the pause longer on each visit today: the wait doubles each time, up to 5 minutes, and resets at midnight. Off by default. Intent Passes on these collections also require the full pause.
+- Timed and breathing pauses now only count down while the pause page is on screen. A breath that is interrupted starts again.
+
+### Fixed
+- A pause page that had expired, or had been duplicated or restored into another tab, still ran its timer and then failed with an error. It now starts a new pause.
+- "Reduce motion" in Settings had no effect on the pause and block pages.
+- The breathing orb appeared already enlarged on the first inhale instead of growing.
+- "Go Back" on the block page could reload the blocked site and block it again. "Turn Back" on the pause page opened a blank page. Both now return to the last allowed page in the tab, or open a new tab page if there is none.
+- The browser or Android back button could keep landing on the pause screen when earlier pages in the tab had since become blocked. Going back onto one of them now returns to the last allowed page.
+
 ---
 
 ## [1.3.0] - 2026-11-07

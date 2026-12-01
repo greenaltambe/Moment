@@ -33,10 +33,13 @@ import {
   canTransition,
   isInterventionExpired,
   hasPauseElapsed,
+  escalatedPauseSeconds,
   transitionIntervention,
   getRandomLibraryMessage,
 } from '../core/interventions/index.js';
 import { ActiveTimeTracker } from './tracker.js';
+import { recordVisit, readTrail, clearTrail } from './tab-trail.js';
+import { findReturnUrl } from '../core/navigation-trail.js';
 import {
   buildPassAlarmName,
   parsePassAlarmName,
@@ -137,6 +140,35 @@ async function handleMessage(message: MomentMessage, _sender: any): Promise<any>
       return { success: true, data: tab };
     }
 
+    case 'GO_BACK': {
+      const tabId = _sender?.tab?.id;
+      if (typeof tabId !== 'number') {
+        return { success: false, error: 'Go Back is only available from a tab' };
+      }
+
+      return (await returnToAllowedPage(tabId))
+        ? { success: true }
+        : { success: false, error: 'No earlier page to return to' };
+    }
+
+    case 'RENEW_INTERVENTION': {
+      const tabId = _sender?.tab?.id;
+      if (typeof tabId !== 'number') {
+        return { success: false, error: 'A pause can only be renewed from a tab' };
+      }
+      if (!isSafeDestination(message.targetUrl)) {
+        return { success: false, error: 'Unsafe or invalid destination URL' };
+      }
+
+      // Same rules as a real navigation. The page does the redirect itself so that the stale pause
+      // page is replaced in history. No gate means the destination is allowed right now.
+      let nextUrl = message.targetUrl;
+      await evaluateAndEnforceNavigation(tabId, message.targetUrl, 'RECONCILIATION', false, async (gateUrl) => {
+        nextUrl = gateUrl;
+      });
+      return { success: true, data: { url: nextUrl } };
+    }
+
     case 'GET_CAPABILITIES': {
       return { success: true, data: adapter.getCapabilities() };
     }
@@ -161,15 +193,26 @@ async function handleMessage(message: MomentMessage, _sender: any): Promise<any>
       const key = String(tabId);
       const pending = state.runtime.pendingInterventions[key];
 
+      // A duplicated or session-restored pause page carries another tab's id and can't be completed
+      const senderTabId = _sender?.tab?.id;
+      if (senderTabId !== undefined && senderTabId !== tabId) {
+        return { success: false, error: 'Intervention belongs to another tab', stale: true };
+      }
+
+      // `stale` tells the pause page to ask for a new request instead of running a doomed timer.
       if (!pending || pending.nonce !== nonce) {
-        return { success: false, error: 'Intervention not found or nonce invalid' };
+        return { success: false, error: 'Intervention not found or nonce invalid', stale: true };
       }
 
       if (isInterventionExpired(pending, now)) {
         await storage.updateState((draft) => {
           delete draft.runtime.pendingInterventions[key];
         });
-        return { success: false, error: 'Intervention has expired' };
+        return { success: false, error: 'Intervention has expired', stale: true };
+      }
+
+      if (isPauseOutdated(pending, state, now)) {
+        return { success: false, error: PAUSE_OUTDATED_ERROR, stale: true };
       }
 
       // Transition PENDING -> PRESENTED upon UI load
@@ -218,6 +261,7 @@ async function handleMessage(message: MomentMessage, _sender: any): Promise<any>
           interventionType: pending.interventionType,
           durationSeconds: pending.durationSeconds,
           requireIntentionText: pending.requireIntentionText,
+          visitNumber: pending.visitNumber,
           status: pending.status === 'PENDING' ? 'PRESENTED' : pending.status,
           createdAt: pending.createdAt,
         },
@@ -246,7 +290,7 @@ async function handleMessage(message: MomentMessage, _sender: any): Promise<any>
       const senderTabId = _sender?.tab?.id;
       if (senderTabId !== undefined && senderTabId !== tabId) {
         logger.warn('Cross-tab intervention completion attempt rejected', { senderTabId, tabId });
-        return { success: false, error: 'Unauthorized tab intervention completion' };
+        return { success: false, error: 'Unauthorized tab intervention completion', stale: true };
       }
 
       if (!isSafeDestination(targetUrl)) {
@@ -257,6 +301,21 @@ async function handleMessage(message: MomentMessage, _sender: any): Promise<any>
       const normalizedTargetUrl = canonicalTarget ? toCanonicalString(canonicalTarget) : targetUrl;
 
       let grantCreated: TemporaryAccessGrant | null = null;
+
+      const currentState = await storage.getState();
+      const currentPending = currentState.runtime.pendingInterventions[String(tabId)];
+      const staleError = !currentPending
+        ? 'Invalid or nonexistent pending intervention'
+        : currentPending.nonce !== nonce
+          ? 'Invalid, expired, or forged intervention nonce'
+          : isInterventionExpired(currentPending, now)
+            ? 'Intervention has expired'
+            : isPauseOutdated(currentPending, currentState, now)
+              ? PAUSE_OUTDATED_ERROR
+              : null;
+      if (staleError) {
+        return { success: false, error: staleError, stale: true };
+      }
 
       await storage.updateState((draft) => {
         const key = String(tabId);
@@ -290,6 +349,11 @@ async function handleMessage(message: MomentMessage, _sender: any): Promise<any>
         if (isInterventionExpired(pending, now)) {
           delete draft.runtime.pendingInterventions[key];
           throw new Error('Intervention has expired');
+        }
+
+        // Checked again inside the mutation: another tab may have got in since the check above
+        if (isPauseOutdated(pending, draft, now)) {
+          throw new Error(PAUSE_OUTDATED_ERROR);
         }
 
         // Validate state machine transition to COMPLETED (handling PENDING if UI completed directly)
@@ -333,6 +397,9 @@ async function handleMessage(message: MomentMessage, _sender: any): Promise<any>
 
         // Issue SitePass (post-intervention cooldown window) under WEBSITE semantics
         const col = draft.collections[pending.collectionId];
+        if (isEscalatingPause(col)) {
+          recordPauseVisit(draft, pending.collectionId, now);
+        }
         const matchedRule = pending.matchedRuleId && col && Array.isArray(col.targets)
           ? col.targets.find((t) => t.id === pending.matchedRuleId)
           : null;
@@ -1002,6 +1069,15 @@ async function handleMessage(message: MomentMessage, _sender: any): Promise<any>
 
       if (pending) {
         const waited = now - (pending.presentedAt ?? pending.createdAt);
+        // An escalating pause can't be skipped: the Intent Pass costs the same wait as Continue
+        if (isEscalatingPause(state.collections[pending.collectionId])) {
+          if (isInterventionExpired(pending, now) || isPauseOutdated(pending, state, now)) {
+            return { success: false, error: PAUSE_OUTDATED_ERROR, stale: true };
+          }
+          if (!hasPauseElapsed(pending, now, PAUSE_ELAPSED_TOLERANCE_MS)) {
+            return { success: false, error: 'You can request access once the pause is complete.' };
+          }
+        }
         if (pending.interventionType !== 'CONFIRM' && waited < INTENT_PASS_MIN_WAIT_MS) {
           return {
             success: false,
@@ -1099,6 +1175,9 @@ async function handleMessage(message: MomentMessage, _sender: any): Promise<any>
           error: 'This collection uses Strict Block; Intent Passes are not available.',
         };
       }
+      if (!pending && isEscalatingPause(intentCollection)) {
+        return { success: false, error: 'Open the site and finish its pause first.' };
+      }
 
       const canonicalTarget = parseCanonicalUrl(targetUrl);
       const normalizedTargetUrl = canonicalTarget ? toCanonicalString(canonicalTarget) : targetUrl;
@@ -1130,6 +1209,14 @@ async function handleMessage(message: MomentMessage, _sender: any): Promise<any>
       let grantCreated: TemporaryAccessGrant | null = null;
 
       await storage.updateState((draft) => {
+        if (isEscalatingPause(draft.collections[targetCollectionId])) {
+          const current = draft.runtime.pendingInterventions?.[key];
+          if (!current || isPauseOutdated(current, draft, now)) {
+            throw new Error(PAUSE_OUTDATED_ERROR);
+          }
+          recordPauseVisit(draft, targetCollectionId, now);
+        }
+
         if (!draft.runtime.intentPasses) {
           draft.runtime.intentPasses = {};
         }
@@ -1526,6 +1613,42 @@ function isBudgetExhaustedForUrl(url: string, state: any, now: number): boolean 
   return getBudgetStatus(col, state, now).isExhausted;
 }
 
+// ---- Escalating pause helpers ---------------------------------------------------------
+
+const PAUSE_OUTDATED_ERROR = 'This pause is out of date';
+
+/** True when the collection's wait doubles with each visit. CONFIRM pauses have no wait to grow. */
+function isEscalatingPause(col: Collection | undefined): boolean {
+  const pause = col?.boundary?.pause;
+  return Boolean(pause?.escalate) && (pause?.type === 'BREATHE' || pause?.type === 'TIMER');
+}
+
+function nextVisitNumber(state: { usage?: Record<string, any> }, collectionId: string, now: number): number {
+  const record = state.usage?.[`${getLocalDateKey(new Date(now))}:${collectionId}`];
+  return (record?.pauseCount ?? 0) + 1;
+}
+
+/** An escalating pause sized for a different visit: another tab got in, or the day changed. */
+function isPauseOutdated(
+  pending: PendingIntervention,
+  state: { collections: Record<string, Collection>; usage?: Record<string, any> },
+  now: number
+): boolean {
+  return (
+    isEscalatingPause(state.collections[pending.collectionId]) &&
+    pending.visitNumber !== nextVisitNumber(state, pending.collectionId, now)
+  );
+}
+
+function recordPauseVisit(draft: { usage: Record<string, any> }, collectionId: string, now: number): void {
+  const dateKey = getLocalDateKey(new Date(now));
+  const usageKey = `${dateKey}:${collectionId}`;
+  const record = draft.usage[usageKey] ?? { dateKey, collectionId, accumulatedMs: 0, updatedAt: now };
+  record.pauseCount = (record.pauseCount ?? 0) + 1;
+  record.updatedAt = now;
+  draft.usage[usageKey] = record;
+}
+
 const BUDGET_ALARM_NAME = 'budget_check';
 
 /**
@@ -1727,11 +1850,52 @@ async function checkPassExpiration(tabId: number): Promise<void> {
   }
 }
 
+const GATE_PAGES = ['ui/block/block.html', 'ui/intervene/intervene.html'];
+
+/** Sends a tab to the last page it visited that is still allowed. False if there is none. */
+async function returnToAllowedPage(tabId: number): Promise<boolean> {
+  const trail = await readTrail(tabId);
+  const state = await storage.getState();
+  const now = Date.now();
+  const { dailyUsageMs, dailyExtensionMs } = buildUsageMaps(state, now);
+  engine.setCollections(state.collections);
+  const returnUrl = findReturnUrl(trail, (url) =>
+    engine.evaluate({
+      url,
+      tabId,
+      timestamp: now,
+      activeGrants: [],
+      collections: state.collections,
+      dailyUsageMs,
+      dailyExtensionMs,
+      focusSession: state.runtime.focusSession,
+    }).action === 'ALLOW'
+  );
+  if (!returnUrl) return false;
+
+  // Replace the current history entry where supported (Chrome rejects loadReplace).
+  try {
+    await adapter.updateTab(tabId, { url: returnUrl, loadReplace: true });
+  } catch {
+    await adapter.updateTab(tabId, { url: returnUrl });
+  }
+  return true;
+}
+
+/** True when a gate page is being left for a page this tab has already visited. */
+async function isRevisitFromGate(tabId: number, url: string): Promise<boolean> {
+  const currentUrl = (await adapter.getTab(tabId))?.url || '';
+  if (!GATE_PAGES.some((page) => currentUrl.startsWith(adapter.getExtensionUrl(page)))) return false;
+  return (await readTrail(tabId)).includes(url);
+}
+
 // Unified Navigation Policy Evaluator and Enforcer
 async function evaluateAndEnforceNavigation(
   tabId: number,
   url: string,
-  source: 'BEFORE_NAVIGATE' | 'COMMITTED' | 'HISTORY_UPDATE' | 'RECONCILIATION'
+  source: 'BEFORE_NAVIGATE' | 'COMMITTED' | 'HISTORY_UPDATE' | 'RECONCILIATION',
+  isHistoryTraversal = false,
+  openGate: (gateUrl: string) => Promise<void> = (gateUrl) => adapter.updateTab(tabId, { url: gateUrl })
 ): Promise<boolean> {
   try {
     // Step 1: Safe handling for non-web / internal / extension URLs
@@ -1836,6 +2000,16 @@ async function evaluateAndEnforceNavigation(
       return true;
     }
 
+    // Browser / Android back onto a page that is now blocked must not stack another gate on top
+    // of it, or back can never get past that entry. Only the commit event says whether this is a
+    // history traversal, so a possible one is left to commit before acting.
+    if (source === 'BEFORE_NAVIGATE' && (await isRevisitFromGate(tabId, url))) {
+      return false;
+    }
+    if (isHistoryTraversal && (await returnToAllowedPage(tabId))) {
+      return false;
+    }
+
     const collection = state.collections[decision.collectionId || ''];
 
     // Terminal block page routing (STRICT_BLOCK or active block boundary)
@@ -1854,7 +2028,7 @@ async function evaluateAndEnforceNavigation(
           collection?.name || ''
         )}&message=${encodeURIComponent(collection?.customBlockMessage || '')}`
       );
-      await adapter.updateTab(tabId, { url: blockUrl });
+      await openGate(blockUrl);
       return false;
     }
 
@@ -1865,9 +2039,13 @@ async function evaluateAndEnforceNavigation(
       requireIntentionText: false,
     };
     const interventionType = pauseConfig.type !== 'NONE' ? pauseConfig.type : 'CONFIRM';
-    const durationSeconds = pauseConfig.durationSeconds > 0
+    const baseSeconds = pauseConfig.durationSeconds > 0
       ? pauseConfig.durationSeconds
       : (interventionType === 'BREATHE' ? 10 : (interventionType === 'TIMER' ? 5 : 0));
+    const visitNumber = isEscalatingPause(collection)
+      ? nextVisitNumber(state, decision.collectionId || '', now)
+      : undefined;
+    const durationSeconds = visitNumber ? escalatedPauseSeconds(baseSeconds, visitNumber) : baseSeconds;
     const nonce = Math.random().toString(36).substring(2, 10);
     const interventionId = `intv_${now}_${Math.random().toString(36).substring(2, 7)}`;
 
@@ -1880,6 +2058,7 @@ async function evaluateAndEnforceNavigation(
       interventionType,
       durationSeconds,
       requireIntentionText: pauseConfig.requireIntentionText || false,
+      ...(visitNumber ? { visitNumber } : {}),
       createdAt: now,
       updatedAt: now,
       nonce,
@@ -1895,7 +2074,7 @@ async function evaluateAndEnforceNavigation(
     );
 
     logger.info('Routing to intervention page', { tabId, url, action: decision.action, source });
-    await adapter.updateTab(tabId, { url: interveneUrl });
+    await openGate(interveneUrl);
     return false;
   } catch (err: any) {
     logger.error('Error during evaluateAndEnforceNavigation', { error: err.message, tabId, url, source });
@@ -1918,7 +2097,9 @@ adapter.onNavigation(async (details) => {
 adapter.onNavigationCommitted(async (details) => {
   try {
     if (details.frameId !== 0) return;
-    await evaluateAndEnforceNavigation(details.tabId, details.url, 'COMMITTED');
+    recordVisit(details.tabId, details.url);
+    const isHistoryTraversal = details.transitionQualifiers?.includes('forward_back') ?? false;
+    await evaluateAndEnforceNavigation(details.tabId, details.url, 'COMMITTED', isHistoryTraversal);
   } catch (err: any) {
     logger.error('Error in onNavigationCommitted', { error: err.message, tabId: details.tabId, url: details.url });
   }
@@ -1928,6 +2109,7 @@ adapter.onNavigationCommitted(async (details) => {
 adapter.onHistoryStateUpdated(async (details) => {
   try {
     if (details.frameId !== 0) return;
+    recordVisit(details.tabId, details.url);
     await evaluateAndEnforceNavigation(details.tabId, details.url, 'HISTORY_UPDATE');
   } catch (err: any) {
     logger.error('Error in onHistoryStateUpdated', { error: err.message, tabId: details.tabId, url: details.url });
@@ -2006,6 +2188,7 @@ async function reconcileStartupState(): Promise<void> {
 // Tab close cleanup (state hygiene)
 adapter.onTabRemoved(async (tabId) => {
   try {
+    clearTrail(tabId);
     await storage.updateState((draft) => {
       const key = String(tabId);
       delete draft.runtime.pendingInterventions[key];

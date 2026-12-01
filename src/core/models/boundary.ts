@@ -32,6 +32,7 @@ export interface PauseConfig {
   readonly type: PauseType;
   readonly durationSeconds: number;
   readonly requireIntentionText: boolean;
+  readonly escalate?: boolean; // BREATHE / TIMER only: double the wait on each visit today
 }
 
 export interface TerminalActionConfig {

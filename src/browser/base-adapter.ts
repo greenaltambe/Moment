@@ -101,7 +101,10 @@ export abstract class BaseBrowserAdapter implements BrowserAdapter {
     });
   }
 
-  async updateTab(tabId: number, properties: { url?: string; active?: boolean }): Promise<void> {
+  async updateTab(
+    tabId: number,
+    properties: { url?: string; active?: boolean; loadReplace?: boolean }
+  ): Promise<void> {
     if (!this.api?.tabs?.update) return;
     return new Promise((resolve, reject) => {
       this.api.tabs.update(tabId, properties, () => {
@@ -163,6 +166,7 @@ export abstract class BaseBrowserAdapter implements BrowserAdapter {
         url: details.url,
         frameId: details.frameId,
         timestamp: Date.now(),
+        transitionQualifiers: details.transitionQualifiers,
       });
     };
     this.api.webNavigation.onCommitted.addListener(handler);

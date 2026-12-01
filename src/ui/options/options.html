@@ -7,8 +7,8 @@
   <link rel="icon" type="image/png" sizes="32x32" href="../../icons/icon-32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="../../icons/icon-16.png">
   <link rel="stylesheet" href="../theme.css">
+  <link rel="stylesheet" href="../ui.css">
   <link rel="stylesheet" href="options.css">
-  <link rel="stylesheet" href="../expressive.css">
 </head>
 <body>
   <div class="dashboard-layout">
@@ -16,40 +16,38 @@
     <aside class="sidebar" aria-label="Main Navigation">
       <div class="brand">
         <img src="../../icons/icon-48.png" alt="" class="brand-icon" width="28" height="28" aria-hidden="true">
-        <div class="brand-text">
-          <h2>Moment</h2>
-          <span class="brand-sub">Mindful Browsing</span>
-        </div>
+        <h2>Moment</h2>
       </div>
 
       <nav class="nav-menu" role="tablist">
         <button class="nav-item active" role="tab" aria-selected="true" aria-controls="tab-collections" id="nav-collections" data-tab="collections">
-          Collections & Rules
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/></svg>
+          <span>Collections</span>
         </button>
         <button class="nav-item" role="tab" aria-selected="false" aria-controls="tab-settings" id="nav-settings" data-tab="settings">
-          General Settings
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+          <span>Settings</span>
         </button>
         <button class="nav-item" role="tab" aria-selected="false" aria-controls="tab-import-export" id="nav-import-export" data-tab="import-export">
-          Import / Export
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg>
+          <span>Backup</span>
         </button>
         <button class="nav-item" role="tab" aria-selected="false" aria-controls="tab-privacy" id="nav-privacy" data-tab="privacy">
-          About & Privacy
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/></svg>
+          <span>Privacy</span>
         </button>
       </nav>
 
       <div class="sidebar-footer">
-        <div class="system-meta">
-          <span id="sidebarVersionDisplay">Moment v1.3.0</span>
-          <span>Schema v3</span>
-        </div>
+        <span id="sidebarVersionDisplay">Moment v1.3.0</span>
       </div>
     </aside>
 
     <!-- Main Content Area -->
     <main class="content-area">
       <header class="content-header">
-        <h1 id="sectionTitle">Collections & Rules</h1>
-        <p class="section-desc" id="sectionDesc">Group websites together to apply mindful boundaries and time limits.</p>
+        <h1 id="sectionTitle">Collections</h1>
+        <p class="section-desc" id="sectionDesc">Group websites, then choose what happens when you visit them.</p>
       </header>
 
       <!-- Global Notification Banner -->
@@ -58,9 +56,9 @@
       <!-- Tab 1: Collections & Rules -->
       <section id="tab-collections" class="tab-pane active" role="tabpanel" aria-labelledby="nav-collections">
         <!-- Today's Minimal Usage Statistics -->
-        <div id="todayUsageCard" class="usage-summary-card is-hidden" aria-label="Today's Active Usage">
+        <div id="todayUsageCard" class="usage-summary-card is-hidden" aria-label="Time spent today">
           <div class="usage-card-header">
-            <h3>Today's Active Usage</h3>
+            <h3>Today</h3>
             <span id="todayUsageDate" class="usage-date-label">Today</span>
           </div>
           <div id="todayUsageList" class="usage-items-grid">
@@ -69,8 +67,8 @@
         </div>
 
         <div class="section-toolbar">
-          <p class="toolbar-text">Organize sites into collections with custom boundaries, pauses, and daily limits.</p>
-          <button id="btnNewCollection" class="btn btn-primary">+ New Collection</button>
+          <h2 class="toolbar-title">Your collections</h2>
+          <button id="btnNewCollection" class="btn btn-primary">New collection</button>
         </div>
 
         <div id="collectionListContainer" class="collection-list-container">
@@ -83,12 +81,12 @@
         <div class="settings-grid">
           <!-- Theme Setting -->
           <div class="settings-card">
-            <h3>Appearance Theme</h3>
-            <p class="card-desc">Select visual appearance for popups and options dashboard.</p>
-            <div class="radio-group" role="radiogroup" aria-label="Appearance Theme">
+            <h3>Theme</h3>
+            <p class="card-desc">Applies to every Moment screen.</p>
+            <div class="radio-group choice-grid" role="radiogroup" aria-label="Appearance Theme">
               <label class="radio-option">
                 <input type="radio" name="settingTheme" value="system" checked>
-                <span>System Default</span>
+                <span>Match system</span>
               </label>
               <label class="radio-option">
                 <input type="radio" name="settingTheme" value="light">
@@ -107,38 +105,36 @@
 
           <!-- Accent Color Setting -->
           <div class="settings-card settings-card-wide">
-            <h3>Accent Color</h3>
-            <p class="card-desc">Choose an accent for each appearance, so light and dark can use different colors. Calm Sepia keeps its own palette. Colors are adjusted automatically to stay readable.</p>
+            <h3>Color</h3>
+            <p class="card-desc">One color sets the backgrounds, text and buttons, adjusted so everything stays readable. Light and dark can differ. Calm Sepia always uses its own warm palette.</p>
             <div class="accent-scheme">
-              <h4 class="accent-scheme-title">Light appearance</h4>
+              <h4 class="accent-scheme-title">In light theme</h4>
               <div id="accentGridLight" class="accent-grid" role="radiogroup" aria-label="Accent color for light appearance"></div>
             </div>
             <div class="accent-scheme">
-              <h4 class="accent-scheme-title">Dark appearance</h4>
+              <h4 class="accent-scheme-title">In dark theme</h4>
               <div id="accentGridDark" class="accent-grid" role="radiogroup" aria-label="Accent color for dark appearance"></div>
             </div>
           </div>
 
           <!-- Time Format Setting -->
           <div class="settings-card">
-            <h3>Time Format</h3>
-            <p class="card-desc">Choose between 12-hour (AM/PM) or 24-hour display.</p>
-            <div class="radio-group" role="radiogroup" aria-label="Time Format">
+            <h3>Time format</h3>
+            <div class="radio-group choice-grid" role="radiogroup" aria-label="Time Format">
               <label class="radio-option">
                 <input type="radio" name="settingTimeFormat" value="12h">
-                <span>12-Hour (e.g. 9:00 PM)</span>
+                <span>12-hour (9:00 PM)</span>
               </label>
               <label class="radio-option">
                 <input type="radio" name="settingTimeFormat" value="24h" checked>
-                <span>24-Hour (e.g. 21:00)</span>
+                <span>24-hour (21:00)</span>
               </label>
             </div>
           </div>
 
           <!-- Reduced Motion Setting -->
           <div class="settings-card">
-            <h3>Accessibility & Motion</h3>
-            <p class="card-desc">Reduce or disable decorative transitions across all Moment screens.</p>
+            <h3>Motion</h3>
             <label class="checkbox-option">
               <input type="checkbox" id="settingReducedMotion">
               <span>Reduce motion and animations</span>
@@ -147,30 +143,28 @@
 
           <!-- Temporary Unlock Scope Setting -->
           <div class="settings-card">
-            <h3>Temporary Unlock Scope</h3>
-            <p class="card-desc">Choose how temporary browsing access applies when continuing through a mindful pause.</p>
+            <h3>After a pause, open the site in</h3>
             <div class="radio-group" role="radiogroup" aria-label="Temporary Unlock Scope">
               <label class="radio-option">
                 <input type="radio" name="settingUnlockScope" value="THIS_TAB_ONLY" checked>
-                <span>Current tab only (Other tabs stay restricted; closing tab revokes access)</span>
+                <span class="option-text"><span class="option-title">This tab only</span><span class="option-desc">Other tabs stay paused. Closing the tab ends the access.</span></span>
               </label>
               <label class="radio-option">
                 <input type="radio" name="settingUnlockScope" value="ALL_TABS_UNTIL_EXPIRATION">
-                <span>All tabs until expiration (Covered site remains open across tabs until cooldown ends)</span>
+                <span class="option-text"><span class="option-title">All tabs until the time runs out</span><span class="option-desc">The site stays open in every tab for the access period.</span></span>
               </label>
             </div>
           </div>
 
           <!-- Private Browsing -->
           <div class="settings-card">
-            <h3>Private Browsing Support</h3>
-            <p class="card-desc">By default, extensions do not run in private/incognito windows unless granted by the browser.</p>
-            <p class="meta-note">To enable Moment in Private Browsing, open your browser extension settings and toggle "Allow in private windows".</p>
+            <h3>Private windows</h3>
+            <p class="card-desc">Browsers keep extensions out of private windows by default. To block sites there too, open your browser's extension settings and turn on "Allow in private windows".</p>
           </div>
         </div>
 
         <div class="settings-actions">
-          <button id="btnSaveSettings" class="btn btn-primary">Save Settings</button>
+          <button id="btnSaveSettings" class="btn btn-primary">Save settings</button>
           <span id="settingsStatusMsg" class="status-msg" aria-live="polite"></span>
         </div>
       </section>
@@ -180,36 +174,36 @@
         <div class="settings-grid">
           <!-- Export Card -->
           <div class="settings-card">
-            <h3>Export Configuration</h3>
-            <p class="card-desc">Download a backup of your collections, rules, boundaries, and settings in clean JSON format. Transient states (active passes, tab timers) are never exported.</p>
-            <button id="btnExportJson" class="btn btn-primary">Export Configuration (JSON)</button>
+            <h3>Back up</h3>
+            <p class="card-desc">Download your collections, sites and settings as a JSON file. Active passes and timers are not included.</p>
+            <button id="btnExportJson" class="btn btn-primary">Download backup</button>
           </div>
 
           <!-- Import Card -->
           <div class="settings-card">
-            <h3>Import Configuration</h3>
-            <p class="card-desc">Restore or merge collections from a previously exported Moment JSON backup.</p>
+            <h3>Restore</h3>
+            <p class="card-desc">Load collections from a Moment backup file.</p>
 
             <div class="form-group">
-              <label for="importFileInput" class="form-label">Select JSON Backup File</label>
+              <label for="importFileInput" class="form-label">Backup file</label>
               <input type="file" id="importFileInput" accept=".json,application/json" class="form-input">
             </div>
 
             <div class="form-group">
-              <label class="form-label">Import Mode</label>
+              <label class="form-label">How to restore</label>
               <div class="radio-group" role="radiogroup">
                 <label class="radio-option">
                   <input type="radio" name="importMode" value="merge" checked>
-                  <span>Merge with existing collections (non-destructive)</span>
+                  <span class="option-text"><span class="option-title">Add to what you have</span><span class="option-desc">Your current collections are kept.</span></span>
                 </label>
                 <label class="radio-option">
                   <input type="radio" name="importMode" value="replace">
-                  <span>Replace all collections (destructive overwrite)</span>
+                  <span class="option-text"><span class="option-title">Replace everything</span><span class="option-desc">Your current collections are deleted.</span></span>
                 </label>
               </div>
             </div>
 
-            <button id="btnImportJson" class="btn btn-secondary">Import File</button>
+            <button id="btnImportJson" class="btn btn-secondary">Restore backup</button>
             <div id="importStatusReport" class="import-status-report" aria-live="polite"></div>
           </div>
         </div>
@@ -293,13 +287,13 @@
         <input type="hidden" id="collectionModalId" value="">
 
         <div class="form-group">
-          <label for="collectionModalName" class="form-label">Collection Name *</label>
-          <input type="text" id="collectionModalName" class="form-input" placeholder="e.g. Focus, Social Media, News" maxlength="64" required>
+          <label for="collectionModalName" class="form-label">Name</label>
+          <input type="text" id="collectionModalName" class="form-input" placeholder="e.g. Social media, News" maxlength="64" required>
           <span id="collectionModalNameError" class="field-error" aria-live="polite"></span>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Theme Color</label>
+          <label class="form-label">Marker color</label>
           <div class="color-picker-row" role="radiogroup" aria-label="Collection Color">
             <label class="color-option color-opt-emerald">
               <input type="radio" name="colColor" value="#15803d" checked>
@@ -326,15 +320,15 @@
 
         <!-- Schedule / Boundary Section -->
         <div class="form-section">
-          <h3>Schedule & Boundaries</h3>
+          <h3>When it applies</h3>
           <div class="radio-group" role="radiogroup">
             <label class="radio-option">
               <input type="radio" name="colScheduleMode" value="ALWAYS" checked>
-              <span>Always Active (24/7)</span>
+              <span>Always</span>
             </label>
             <label class="radio-option">
               <input type="radio" name="colScheduleMode" value="SCHEDULE">
-              <span>Specific Schedule Window</span>
+              <span>Only at certain times</span>
             </label>
           </div>
 
@@ -351,17 +345,17 @@
 
             <div class="time-range-row">
               <div class="form-group flex-1">
-                <label for="schedStartTime" class="form-label">Start Time</label>
+                <label for="schedStartTime" class="form-label">From</label>
                 <input type="time" id="schedStartTime" class="form-input" value="09:00">
               </div>
               <div class="form-group flex-1">
-                <label for="schedEndTime" class="form-label">End Time</label>
+                <label for="schedEndTime" class="form-label">Until</label>
                 <input type="time" id="schedEndTime" class="form-input" value="17:00">
               </div>
             </div>
 
             <div class="schedule-summary-box">
-              <span class="summary-label">Active Window:</span>
+              <span class="summary-label">Applies:</span>
               <span id="scheduleSummaryPreview" class="summary-text">Mon–Fri from 9:00 AM to 5:00 PM</span>
             </div>
           </div>
@@ -369,12 +363,12 @@
 
         <!-- Daily Limit Section -->
         <div class="form-section">
-          <h3>Daily Usage Limit</h3>
+          <h3>Daily time limit</h3>
           <label class="checkbox-option">
             <input type="checkbox" id="colEnableDailyLimit">
-            <span>Allow free access up to a daily limit, then block until midnight</span>
+            <span>Allow some free time each day, then block until midnight</span>
           </label>
-          <span class="field-hint">Without a limit, this collection's pause or block applies every visit. With a limit, sites are open until the time is used up. You can allow up to 3 short extensions per day, each needing a written intention. Strict Block collections get none.</span>
+          <span class="field-hint">Without a limit, the choice below applies on every visit. With one, sites stay open until the time is used up. After that you can add up to 3 short extensions a day by writing why, except with Block.</span>
 
           <div id="dailyLimitInputGroup" class="limit-input-group is-hidden">
             <div class="input-with-addon">
@@ -387,47 +381,50 @@
 
         <!-- Enforcement Mode Section -->
         <div class="form-section">
-          <h3>Enforcement Mode</h3>
-          <p class="section-subtext">Choose how Moment acts when this collection's boundaries are active.</p>
+          <h3>When you visit</h3>
           <div class="radio-group" role="radiogroup" aria-label="Enforcement Mode">
             <label class="radio-option">
               <input type="radio" name="colEnforcementMode" value="INTERVENE" checked>
-              <span>Mindful Pause (Present breathing exercise or timer before access)</span>
+              <span class="option-text"><span class="option-title">Pause first</span><span class="option-desc">Breathe, wait or confirm, then the site opens.</span></span>
             </label>
             <label class="radio-option">
               <input type="radio" name="colEnforcementMode" value="STRICT_BLOCK">
-              <span>Strict Block (Directly block access without pause or bypass)</span>
+              <span class="option-text"><span class="option-title">Block</span><span class="option-desc">No pause and no way through.</span></span>
             </label>
           </div>
         </div>
 
         <!-- Intervention Pause Settings (Hidden when Strict Block) -->
         <div id="interventionSettingsGroup" class="form-section">
-          <h3>Mindful Pause Settings</h3>
-          <p class="section-subtext">The mindful pause presented when attempting to access sites in this collection.</p>
+          <h3>Pause type</h3>
           <div class="radio-group" role="radiogroup" aria-label="Pause Type">
             <label class="radio-option">
               <input type="radio" name="colPauseType" value="BREATHE" checked>
-              <span>Calm Breathing (10-second mindful breath)</span>
+              <span class="option-text"><span class="option-title">Breathing</span><span class="option-desc">A guided breath of about 12 seconds.</span></span>
             </label>
             <label class="radio-option">
               <input type="radio" name="colPauseType" value="TIMER">
-              <span>Countdown Timer (5–60 seconds)</span>
+              <span class="option-text"><span class="option-title">Timer</span><span class="option-desc">A countdown from 5 to 60 seconds.</span></span>
             </label>
             <label class="radio-option">
               <input type="radio" name="colPauseType" value="CONFIRM">
-              <span>Conscious Confirmation (Immediate choice)</span>
+              <span class="option-text"><span class="option-title">Confirm</span><span class="option-desc">No wait. You choose whether to continue.</span></span>
             </label>
           </div>
 
           <div id="colTimerDurationGroup" class="form-group timer-duration-group is-hidden">
-            <label for="colTimerSeconds" class="form-label">Timer Duration (seconds)</label>
+            <label for="colTimerSeconds" class="form-label">Seconds to wait</label>
             <input type="number" id="colTimerSeconds" class="form-input input-narrow" min="5" max="60" value="15">
           </div>
 
+          <label id="colEscalateOption" class="checkbox-option mt-sm">
+            <input type="checkbox" id="colEscalatePause">
+            <span>Make the wait longer on each visit today (doubles each time, up to 5 minutes)</span>
+          </label>
+
           <label class="checkbox-option mt-sm">
             <input type="checkbox" id="colRequireIntention">
-            <span>Require typing an intention note before access is granted</span>
+            <span>Ask me to write why before the site opens</span>
           </label>
         </div>
 
@@ -439,7 +436,7 @@
           <div class="advanced-settings-body">
             <!-- Opening / Custom Message -->
             <div class="form-group">
-              <label class="form-label">Opening Pause Message</label>
+              <label class="form-label">Message on the pause screen</label>
               <div class="radio-group" role="radiogroup" aria-label="Opening Message Mode">
                 <label class="radio-option">
                   <input type="radio" name="colOpeningMode" value="NONE" checked>
@@ -461,7 +458,7 @@
 
               <!-- Moment Library Intensity Selection -->
               <div id="colMomentLibraryGroup" class="is-hidden mt-sm">
-                <label class="form-label sub-label">Message Intensity</label>
+                <label class="form-label sub-label">Tone</label>
                 <div class="radio-group" role="radiogroup" aria-label="Message Intensity">
                   <label class="radio-option">
                     <input type="radio" name="colMessageIntensity" value="MILD" checked>
@@ -492,22 +489,21 @@
 
             <!-- Custom Block Message -->
             <div class="form-group mt-sm">
-              <label for="colCustomBlockMessage" class="form-label">Custom Block Message</label>
+              <label for="colCustomBlockMessage" class="form-label">Message on the block screen</label>
               <input type="text" id="colCustomBlockMessage" class="form-input" placeholder="e.g. This site is paused so you can focus." maxlength="250">
-              <span class="field-hint">Displayed on the block page when access is restricted.</span>
-            </div>
+                          </div>
 
             <!-- Expiration Behavior -->
             <div class="form-group mt-sm">
-              <label class="form-label">When Temporary Access Expires</label>
+              <label class="form-label">When access time runs out</label>
               <div class="radio-group" role="radiogroup" aria-label="When Access Expires">
                 <label class="radio-option">
                   <input type="radio" name="colWhenExpires" value="IMMEDIATE">
-                  <span>Re-block immediately when pass expires (a 1-minute warning shows on the toolbar icon)</span>
+                  <span class="option-text"><span class="option-title">Block right away</span><span class="option-desc">A 1-minute warning shows on the toolbar icon.</span></span>
                 </label>
                 <label class="radio-option">
                   <input type="radio" name="colWhenExpires" value="NEXT_NAV" checked>
-                  <span>Allow active page until next navigation (Recommended)</span>
+                  <span class="option-text"><span class="option-title">Let me finish this page (recommended)</span><span class="option-desc">The block returns when you go to another page.</span></span>
                 </label>
               </div>
             </div>
@@ -515,7 +511,7 @@
         </details>
 
         <div class="modal-actions">
-          <button type="submit" id="btnSaveCollection" class="btn btn-primary">Save Collection</button>
+          <button type="submit" id="btnSaveCollection" class="btn btn-primary">Save collection</button>
           <button type="button" id="btnCancelCollection" class="btn btn-secondary">Cancel</button>
         </div>
       </form>
@@ -526,7 +522,7 @@
   <dialog id="ruleModal" class="modal" aria-labelledby="ruleModalTitle">
     <div class="modal-content">
       <div class="modal-header">
-        <h2 id="ruleModalTitle">Add Target Rule</h2>
+        <h2 id="ruleModalTitle">Add website</h2>
         <button type="button" class="btn-close" id="btnCloseRuleModal" aria-label="Close modal">&times;</button>
       </div>
 
@@ -535,19 +531,19 @@
         <input type="hidden" id="ruleModalRuleId" value="">
 
         <div class="form-group">
-          <label for="ruleModalType" class="form-label">Rule Type</label>
+          <label for="ruleModalType" class="form-label">What to match</label>
           <select id="ruleModalType" class="form-select">
-            <option value="WEBSITE" selected>Website (Entire domain and subdomains)</option>
-            <option value="EXACT_HOST">Exact Host (Specific hostname only)</option>
-            <option value="PATH_PREFIX">Path Prefix (Host + folder path)</option>
-            <option value="EXACT_PAGE">Exact Page (Specific page URL)</option>
-            <option value="GLOB">Wildcard Pattern (Advanced bounded glob)</option>
+            <option value="WEBSITE" selected>Whole website, including subdomains</option>
+            <option value="EXACT_HOST">One host only</option>
+            <option value="PATH_PREFIX">Pages under a path</option>
+            <option value="EXACT_PAGE">One exact page</option>
+            <option value="GLOB">Wildcard pattern (advanced)</option>
           </select>
           <span id="ruleModalTypeHint" class="field-hint">Matches the entire domain, including www and subdomains.</span>
         </div>
 
         <div class="form-group">
-          <label for="ruleModalPattern" class="form-label">Pattern *</label>
+          <label for="ruleModalPattern" class="form-label">Address</label>
           <input type="text" id="ruleModalPattern" class="form-input" placeholder="e.g. reddit.com" required>
           <span id="ruleModalPatternError" class="field-error" aria-live="polite"></span>
         </div>
@@ -555,16 +551,16 @@
         <div class="form-group">
           <label class="checkbox-option">
             <input type="checkbox" id="ruleModalIsException">
-            <span>Treat as an Exception (Allow access to this pattern)</span>
+            <span>Allow this address as an exception</span>
           </label>
           <!-- Specificity Dominance Precedence Notice -->
           <div id="ruleExceptionNotice" class="info-callout is-hidden">
-            <strong>Precedence Invariant:</strong> More-specific rules can still override this exception.
+            A more specific rule can still block part of this exception.
           </div>
         </div>
 
         <div class="modal-actions">
-          <button type="submit" id="btnSaveRule" class="btn btn-primary">Save Rule</button>
+          <button type="submit" id="btnSaveRule" class="btn btn-primary">Save</button>
           <button type="button" id="btnCancelRule" class="btn btn-secondary">Cancel</button>
         </div>
       </form>
