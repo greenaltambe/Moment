@@ -36,9 +36,10 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Lint, typecheck and test
+      - name: Lint, build, typecheck and test
         run: |
           npm run lint
+          npm run build
           npm run typecheck
           npm test
 

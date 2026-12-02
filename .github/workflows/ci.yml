@@ -30,11 +30,11 @@ jobs:
       - name: Architectural Linter
         run: npm run lint
 
+      - name: Build Distribution Packages
+        run: npm run build
+
       - name: TypeScript Typecheck
         run: npm run typecheck
 
       - name: Unit & Integration Tests
         run: npm test
-
-      - name: Build Distribution Packages
-        run: npm run build
