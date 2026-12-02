@@ -67,7 +67,7 @@ Moment follows a strict layered architecture emphasizing **pure core domain logi
 
 ### Prerequisites
 
-* [Node.js](https://nodejs.org/) (version 18.0.0 or higher)
+* [Node.js](https://nodejs.org/) (version 22.6.0 or higher, needed to run the tests)
 * [npm](https://www.npmjs.com/)
 
 ### Getting Started

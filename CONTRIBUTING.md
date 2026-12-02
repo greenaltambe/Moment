@@ -9,7 +9,7 @@ Moment is an open-source, local-first browser extension designed to cultivate di
 ## Development Setup
 
 ### 1. Prerequisites
-* [Node.js](https://nodejs.org/) v18.0.0 or higher
+* [Node.js](https://nodejs.org/) v22.6.0 or higher (tests use `--experimental-strip-types`)
 * [npm](https://www.npmjs.com/) v9.0.0 or higher
 
 ### 2. Fork & Clone
