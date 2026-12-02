@@ -9,7 +9,6 @@ import {
   sanitizeTabLimit,
   MIN_TAB_LIMIT,
   MAX_TAB_LIMIT,
-  BURST_SIZE,
 } from '../../dist/chrome/core/tab-limit.js';
 import { migrateStorageState } from '../../dist/chrome/storage/migrations.js';
 import { validateImportPayload } from '../../dist/chrome/core/validation/rules.js';
@@ -20,7 +19,6 @@ const base = {
   openCount: 6,
   isExtensionPage: false,
   discarded: false,
-  recentCreations: [10_000],
   now: 10_000,
   startupGraceUntil: 0,
 };
@@ -46,10 +44,10 @@ describe('Tab limit decisions', () => {
     assert.equal(decideNewTab({ ...base, startupGraceUntil: 9_000 }), 'close');
   });
 
-  it('does not enforce on a burst of tabs opened at once', () => {
-    const burst = Array.from({ length: BURST_SIZE }, (_, i) => 9_000 + i * 100);
-    assert.equal(decideNewTab({ ...base, recentCreations: burst }), 'allow');
-    assert.equal(decideNewTab({ ...base, recentCreations: [1_000, 2_000, 10_000] }), 'close');
+  it('keeps closing when tabs are opened in rapid succession (Ctrl+T held down)', () => {
+    for (let openCount = 6; openCount <= 12; openCount++) {
+      assert.equal(decideNewTab({ ...base, openCount }), 'close');
+    }
   });
 });
 

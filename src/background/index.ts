@@ -2214,7 +2214,6 @@ adapter.onTabRemoved(async (tabId) => {
 // Optional tab limit: a new tab beyond the saved limit is closed, and the toolbar icon says why.
 const STARTUP_GRACE_MS = 20_000;
 let startupGraceUntil = 0;
-const recentTabCreations: number[] = [];
 
 adapter.onBrowserStartup(() => {
   // Tabs the browser restores are not new browsing; leave them alone for a little while
@@ -2228,9 +2227,6 @@ adapter.onTabCreated(async (tab) => {
     if (limit === null) return;
 
     const now = Date.now();
-    recentTabCreations.push(now);
-    while (recentTabCreations.length > 0 && now - recentTabCreations[0] > 10_000) recentTabCreations.shift();
-
     const ownPages = adapter.getExtensionUrl('');
     const openTabs = await adapter.getAllTabs();
     const verdict = decideNewTab({
@@ -2238,7 +2234,6 @@ adapter.onTabCreated(async (tab) => {
       openCount: openTabs.length,
       isExtensionPage: [tab.url, tab.pendingUrl].some((u) => typeof u === 'string' && u.startsWith(ownPages)),
       discarded: tab.discarded,
-      recentCreations: recentTabCreations,
       now,
       startupGraceUntil,
     });

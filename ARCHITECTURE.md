@@ -475,7 +475,7 @@ Phase 8 hardens Moment against edge-case lifecycle crashes, storage corruption, 
 
 ### 3. Optional tab limit
 - Setting `tabLimit` (`null` = off, otherwise a whole number from 2 to 50) in `UserSettings`, sanitized in storage migration, backup import and `UPDATE_SETTINGS`.
-- [`src/core/tab-limit.ts`](src/core/tab-limit.ts) is a pure decision function (`decideNewTab`). It never closes Moment's own pages or tabs the browser restored asleep, leaves tabs alone for 20 seconds after browser startup, and does not enforce on a burst of five or more tabs within two seconds (session restore, "open all bookmarks").
+- [`src/core/tab-limit.ts`](src/core/tab-limit.ts) is a pure decision function (`decideNewTab`). It never closes Moment's own pages or tabs the browser restored asleep, and leaves tabs alone for 20 seconds after browser startup. It has no burst exemption: tabs opened in rapid succession (Ctrl+T held down) are all closed once over the limit.
 - The background listens through the adapter's `onTabCreated` and `onBrowserStartup`, counts tabs across all windows, closes the over-limit tab, and flashes a "max" toolbar badge on the current tab for five seconds. The popup shows "N of M tabs open" only while a limit is set.
 - No new permission is needed (`tabs` is already requested), and no tab addresses or titles are stored.
 

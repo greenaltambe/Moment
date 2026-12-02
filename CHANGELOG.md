@@ -9,7 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ## [1.4.0] - 2026-12-02
 
 ### Added
-- **Optional tab limit.** Settings has a new, off-by-default card: set the most tabs that may be open (2 to 50, across all windows). A new tab over the limit closes, and the toolbar icon shows "max" for a few seconds. The popup shows "N of M tabs open" while a limit is on. Moment's own pages are never closed, restored tabs at startup are left alone, and tabs opened in a quick burst are not enforced. It uses the existing `tabs` permission and stores only the number.
+- **Optional tab limit.** Settings has a new, off-by-default card: set the most tabs that may be open (2 to 50, across all windows). A new tab over the limit closes, and the toolbar icon shows "max" for a few seconds. The popup shows "N of M tabs open" while a limit is on. Moment's own pages are never closed, and tabs restored at browser startup are left alone. It uses the existing `tabs` permission and stores only the number.
 - Optional per-collection setting that makes the pause longer on each visit today: the wait doubles each time, up to 5 minutes, and resets at midnight. Off by default. Intent Passes on these collections also require the full pause.
 - Timed and breathing pauses now only count down while the pause page is on screen. A breath that is interrupted starts again.
 
