@@ -1,38 +1,41 @@
+/**
+ * The block page shares the pause page's scene: a still evening, plain words above,
+ * and the details on a sheet below.
+ */
+
 .is-hidden {
   display: none !important;
 }
 
 body {
-  display: flex;
-  align-items: center;
-  justify-content: center;
   min-height: 100dvh;
-  padding: var(--space-lg);
-  box-sizing: border-box;
+  text-align: center;
 }
 
-/* The card fits the window; its body scrolls while the actions stay put */
+/* The page fits the window. The middle scrolls; the buttons stay put. */
 .block-card {
   display: flex;
   flex-direction: column;
-  width: 100%;
-  max-width: 480px;
-  max-height: calc(100dvh - 32px);
+  height: 100dvh;
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-2xl);
-  background: var(--card-bg);
-  text-align: center;
+  animation: arrive 0.9s ease-out both;
+}
+
+@keyframes arrive {
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
 
 .brand-row {
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  justify-content: center;
+  align-self: center;
   gap: var(--space-sm);
-  padding: var(--space-lg) var(--space-xl);
-  border-bottom: 1px solid var(--border);
+  margin-top: var(--space-lg);
+  padding: 6px 16px 6px 8px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--sheet) 72%, transparent);
 }
 
 .brand-icon {
@@ -41,30 +44,57 @@ body {
 }
 
 .brand-title {
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .card-body {
-  flex: 1 1 auto;
+  flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--space-2xl) var(--space-2xl) var(--space-xl);
+  scrollbar-gutter: stable both-edges;
+}
+
+.first-view {
+  display: grid;
+  grid-template-rows: auto minmax(150px, 1fr) auto;
+  min-height: 100%;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-2xl) var(--space-lg) var(--space-md);
 }
 
 .headline {
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: 44px;
+  text-wrap: balance;
 }
 
 .subtitle {
-  max-width: 38ch;
-  margin: var(--space-sm) auto var(--space-xl);
-  color: var(--text-muted);
+  max-width: 36ch;
+  font-size: 18px;
+  text-wrap: balance;
 }
 
-.meta-box {
-  border-block: 1px solid var(--border);
+.ground {
+  position: relative;
+  z-index: 1;
+  margin-top: -1px;
+  background: var(--hill-3);
+}
+
+.sheet {
+  width: min(560px, 100%);
+  margin-inline: auto;
+  padding: var(--space-xl) var(--space-xl) var(--space-md);
+  box-sizing: border-box;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--sheet);
+  box-shadow: var(--shadow-sheet);
   text-align: left;
 }
 
@@ -72,15 +102,15 @@ body {
   display: flex;
   justify-content: space-between;
   gap: var(--space-lg);
-  padding: var(--space-md) 0;
+  padding: var(--space-sm) 0;
 }
 
 .meta-item + .meta-item {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 
 .meta-label {
-  color: var(--text-muted);
+  color: var(--ink-soft);
   font-size: 14px;
 }
 
@@ -94,25 +124,21 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  margin-top: var(--space-xl);
+  margin-top: var(--space-md);
   padding: var(--space-lg);
   border-radius: var(--radius-lg);
-  background: var(--elevated-bg);
-  text-align: left;
+  background: var(--sheet-2);
 }
 
 .extension-title {
-  font-weight: 700;
-}
-
-.extension-input:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-style: italic;
 }
 
 .extension-note {
-  color: var(--text-muted);
-  font-size: 13.5px;
+  color: var(--ink-soft);
+  font-size: 14px;
 }
 
 .extension-note:empty {
@@ -123,43 +149,81 @@ body {
   margin-top: var(--space-md);
 }
 
+.extension-box .btn {
+  background: var(--accent-soft);
+}
+
 .extension-box .btn:disabled {
   background: transparent;
-  border-color: var(--input-border);
+  box-shadow: inset 0 0 0 1px var(--field-line);
 }
 
 .card-footer {
   flex-shrink: 0;
-  padding: var(--space-lg) var(--space-2xl);
-  border-top: 1px solid var(--border);
+  padding: 0 var(--space-xl) var(--space-lg);
+  background: linear-gradient(var(--sheet), var(--sheet)) center / min(560px, 100%) 100% no-repeat, var(--hill-3);
 }
 
+/* Going back is the big button, closing the tab the quiet one */
 .actions {
   display: flex;
-  gap: var(--space-md);
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2xs);
+  width: min(560px - 48px, 100%);
+  margin-inline: auto;
 }
 
 .actions .btn {
-  flex: 1;
+  width: min(360px, 100%);
   min-height: 48px;
+  font-size: 16px;
+}
+
+.actions .btn-primary {
+  min-height: 54px;
+}
+
+.actions .btn-secondary {
+  background: transparent;
+  color: var(--ink-soft);
+}
+
+.actions .btn-secondary:hover {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+@media (max-height: 820px) {
+  .brand-row {
+    margin-top: var(--space-md);
+  }
+
+  .hero {
+    padding-top: var(--space-lg);
+  }
+
+  .headline {
+    font-size: 36px;
+  }
+
+  .actions .btn-primary {
+    min-height: 48px;
+  }
 }
 
 @media (max-width: 480px) {
-  body {
-    padding: var(--space-sm);
+  .headline {
+    font-size: 34px;
   }
 
-  .block-card {
-    max-height: calc(100dvh - 16px);
-    border-radius: var(--radius-xl);
-  }
-
-  .card-body {
-    padding: var(--space-xl) var(--space-lg);
-  }
-
+  .sheet,
   .card-footer {
     padding-inline: var(--space-lg);
+  }
+
+  .sheet {
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   }
 }
 

@@ -20,8 +20,9 @@ import {
   getLocalDateKey,
   getUsageRecordKey,
 } from '../../core/usage/accounting.js';
-import { ACCENTS, computePalette, sanitizeAccentId } from '../../shared/accent.js';
-import { initTheme, applyTheme, setAccentPreferences } from '../theme.js';
+import { PALETTES, sanitizePaletteId } from '../../shared/themes.js';
+import { DEFAULT_TAB_LIMIT, MAX_TAB_LIMIT, MIN_TAB_LIMIT } from '../../core/tab-limit.js';
+import { initTheme, applyTheme, setPalette } from '../theme.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   initTheme();
@@ -98,6 +99,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnSaveSettings = document.getElementById('btnSaveSettings') as HTMLButtonElement;
   const settingsStatusMsg = document.getElementById('settingsStatusMsg')!;
   const settingReducedMotion = document.getElementById('settingReducedMotion') as HTMLInputElement;
+  const settingTabLimitEnabled = document.getElementById('settingTabLimitEnabled') as HTMLInputElement;
+  const settingTabLimit = document.getElementById('settingTabLimit') as HTMLInputElement;
+  const tabLimitInputGroup = document.getElementById('tabLimitInputGroup')!;
 
   // Import / Export Elements
   const btnExportJson = document.getElementById('btnExportJson') as HTMLButtonElement;
@@ -116,6 +120,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const todayUsageList = document.getElementById('todayUsageList')!;
 
   // Local State Cache
+  let currentTimeFormat: '12h' | '24h' = '24h';
   let collectionsState: Record<string, Collection> = {};
   let pendingConfirmAction: (() => Promise<void>) | null = null;
   let lastFocusedElement: HTMLElement | null = null;
@@ -231,8 +236,11 @@ document.addEventListener('DOMContentLoaded', () => {
       todayUsageList.appendChild(emptyMsg);
     } else {
       for (const stat of activeStats) {
-        const row = document.createElement('div');
-        row.className = 'usage-stat-chip';
+        const tile = document.createElement('div');
+        tile.className = 'usage-stat-chip';
+
+        const head = document.createElement('span');
+        head.className = 'usage-stat-head';
 
         const dot = document.createElement('span');
         dot.className = 'usage-stat-dot';
@@ -241,30 +249,31 @@ document.addEventListener('DOMContentLoaded', () => {
         const name = document.createElement('span');
         name.className = 'usage-stat-name';
         name.textContent = stat.col.name;
+        head.append(dot, name);
 
         const time = document.createElement('span');
         time.className = 'usage-stat-time';
-        const usedStr = formatDuration(stat.usedMs);
-        if (stat.limitMs !== null) {
-          const limitStr = formatDuration(stat.limitMs);
-          time.textContent = `${usedStr} of ${limitStr}`;
-        } else {
-          time.textContent = usedStr;
-        }
+        time.textContent = formatDuration(stat.usedMs);
 
-        row.append(dot, name, time);
+        const limit = document.createElement('span');
+        limit.className = 'usage-stat-limit';
+        limit.textContent =
+          stat.limitMs !== null ? `of ${formatDuration(stat.limitMs)} today` : 'today, no limit';
 
-        // A bar only where there is a limit to measure against
+        tile.append(head, time, limit);
+
+        // A ring only where there is a limit to measure against
         if (stat.limitMs) {
-          const track = document.createElement('span');
-          track.className = 'usage-stat-track';
-          const fill = document.createElement('span');
-          fill.className = stat.usedMs >= stat.limitMs ? 'usage-stat-fill exhausted' : 'usage-stat-fill';
-          fill.style.width = `${Math.min(100, (stat.usedMs / stat.limitMs) * 100)}%`;
-          track.appendChild(fill);
-          row.appendChild(track);
+          const percent = Math.min(100, Math.round((stat.usedMs / stat.limitMs) * 100));
+          const ring = document.createElement('span');
+          ring.className = percent >= 100 ? 'usage-ring exhausted' : 'usage-ring';
+          ring.style.setProperty('--used', String(percent));
+          const label = document.createElement('span');
+          label.textContent = `${percent}%`;
+          ring.appendChild(label);
+          tile.appendChild(ring);
         }
-        todayUsageList.appendChild(row);
+        todayUsageList.appendChild(tile);
       }
     }
 
@@ -300,7 +309,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const schedule = col.boundary.schedule;
     const when =
       schedule.enabled && schedule.intervals.length > 0
-        ? formatScheduleNaturalLanguage(schedule)
+        ? formatScheduleNaturalLanguage(schedule, currentTimeFormat)
         : 'Always on';
     return `${action} ${when}.`;
   }
@@ -365,7 +374,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const colorDot = document.createElement('span');
       colorDot.className = 'col-color-dot';
-      colorDot.dataset.color = col.color || '#15803d';
+      // Drawn from the data itself, so any saved color shows (a stylesheet only knows a few)
+      const markerColor = /^#[0-9a-fA-F]{6}$/.test(col.color || '') ? col.color : '#15803d';
+      colorDot.style.backgroundColor = markerColor;
+      card.style.setProperty('--marker', markerColor);
+      colorDot.setAttribute('aria-hidden', 'true');
+      colorDot.textContent = col.name.trim().charAt(0).toUpperCase();
 
       const colTitle = document.createElement('h2');
       colTitle.className = 'col-name';
@@ -642,10 +656,10 @@ document.addEventListener('DOMContentLoaded', () => {
       endMinute: endMin,
     };
 
-    scheduleSummaryPreview.textContent = formatScheduleNaturalLanguage({
-      enabled: true,
-      intervals: [interval],
-    });
+    scheduleSummaryPreview.textContent = formatScheduleNaturalLanguage(
+      { enabled: true, intervals: [interval] },
+      currentTimeFormat
+    );
   }
 
   // Event Listeners for Collection Modal
@@ -1129,12 +1143,15 @@ document.addEventListener('DOMContentLoaded', () => {
       chrome.runtime.sendMessage({ type: 'GET_SETTINGS' }, (res: any) => {
         if (res?.success && res.data) {
           const settings: UserSettings = res.data;
-          setAccentPreferences(settings.accentLight, settings.accentDark);
-          applyTheme(settings.theme);
-          for (const [name, value] of [['accentLight', settings.accentLight], ['accentDark', settings.accentDark]] as const) {
-            const accentRadio = tabSettings.querySelector<HTMLInputElement>(`input[name="${name}"][value="${sanitizeAccentId(value)}"]`);
-            if (accentRadio) accentRadio.checked = true;
+          if (settings.timeFormat !== currentTimeFormat) {
+            currentTimeFormat = settings.timeFormat;
+            renderCollections(collectionsState);
           }
+          setPalette(settings.palette);
+          applyTheme(settings.theme);
+          syncPaletteTiles();
+          const paletteRadio = tabSettings.querySelector<HTMLInputElement>(`input[name="settingPalette"][value="${sanitizePaletteId(settings.palette)}"]`);
+          if (paletteRadio) paletteRadio.checked = true;
           applyReducedMotion(Boolean(settings.reducedMotion));
 
           const themeRadio = tabSettings.querySelector<HTMLInputElement>(`input[name="settingTheme"][value="${settings.theme}"]`);
@@ -1147,49 +1164,64 @@ document.addEventListener('DOMContentLoaded', () => {
           if (unlockRadio) unlockRadio.checked = true;
 
           settingReducedMotion.checked = Boolean(settings.reducedMotion);
+          settingTabLimitEnabled.checked = typeof settings.tabLimit === 'number';
+          if (typeof settings.tabLimit === 'number') settingTabLimit.value = String(settings.tabLimit);
+          tabLimitInputGroup.classList.toggle('is-hidden', !settingTabLimitEnabled.checked);
         }
       });
     }
   }
 
-  // Color tiles (one grid per appearance), each previewing the palette it produces
-  function buildAccentGrid(container: HTMLElement | null, name: 'accentLight' | 'accentDark') {
-    if (!container) return;
-    const scheme = name === 'accentDark' ? 'dark' : 'light';
-    for (const a of ACCENTS) {
-      const palette = computePalette(a.hex, scheme);
+  // Theme tiles: each previews its own sky, hills and sheet in the current light or dark
+  function buildPaletteGrid() {
+    const grid = document.getElementById('paletteGrid');
+    if (!grid) return;
+    for (const p of PALETTES) {
       const label = document.createElement('label');
-      label.className = 'accent-swatch';
+      label.className = 'palette-tile';
       const input = document.createElement('input');
       input.type = 'radio';
-      input.name = name;
-      input.value = a.id;
-      input.setAttribute('aria-label', a.label);
-      if (a.id === 'moment') input.checked = true;
-      const tile = document.createElement('span');
-      tile.className = 'accent-tile';
-      tile.style.setProperty('--tile', palette['--bg-sidebar']);
-      tile.style.setProperty('--dot', palette['--accent']);
-      const text = document.createElement('span');
-      text.className = 'accent-name';
-      text.textContent = a.label.replace('Moment Green', 'Moment');
-      label.append(input, tile, text);
-      container.appendChild(label);
+      input.name = 'settingPalette';
+      input.value = p.id;
+      input.setAttribute('aria-label', p.label);
+      if (p.id === 'meadow') input.checked = true;
+      const preview = document.createElement('span');
+      preview.className = 'palette-preview';
+      preview.dataset.palette = p.id;
+      for (const cls of ['palette-sun', 'palette-hill palette-hill-far', 'palette-hill palette-hill-near']) {
+        const part = document.createElement('span');
+        part.className = cls;
+        preview.appendChild(part);
+      }
+      const name = document.createElement('span');
+      name.className = 'palette-name';
+      name.textContent = p.label;
+      label.append(input, preview, name);
+      grid.appendChild(label);
     }
+    syncPaletteTiles();
   }
 
-  buildAccentGrid(document.getElementById('accentGridLight'), 'accentLight');
-  buildAccentGrid(document.getElementById('accentGridDark'), 'accentDark');
+  // The tiles follow the page's current light or dark
+  function syncPaletteTiles() {
+    const effective = document.documentElement.getAttribute('data-effective-theme') || 'light';
+    document.querySelectorAll<HTMLElement>('.palette-preview').forEach((el) => {
+      el.dataset.effectiveTheme = effective;
+    });
+  }
 
-  function readAccent(name: 'accentLight' | 'accentDark'): string {
-    return tabSettings.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value || 'moment';
+  function readPalette(): string {
+    return tabSettings.querySelector<HTMLInputElement>('input[name="settingPalette"]:checked')?.value || 'meadow';
   }
 
   function previewAppearance() {
-    setAccentPreferences(readAccent('accentLight'), readAccent('accentDark'));
+    setPalette(readPalette());
     const themeInput = tabSettings.querySelector<HTMLInputElement>('input[name="settingTheme"]:checked');
     applyTheme(themeInput?.value || 'system');
+    syncPaletteTiles();
   }
+
+  buildPaletteGrid();
 
   let settingsStatusTimeout: ReturnType<typeof setTimeout> | null = null;
 
@@ -1200,16 +1232,29 @@ document.addEventListener('DOMContentLoaded', () => {
     settingsStatusMsg.className = className;
   }
 
+  let autosaveTimer: ReturnType<typeof setTimeout> | null = null;
+
+  settingTabLimitEnabled.addEventListener('change', () => {
+    tabLimitInputGroup.classList.toggle('is-hidden', !settingTabLimitEnabled.checked);
+    if (settingTabLimitEnabled.checked) settingTabLimit.focus();
+  });
+
   tabSettings.addEventListener('change', (ev) => {
-    showSettingsStatus('Unsaved changes');
+    // Every change is saved a moment later, so leaving the page never loses one
+    showSettingsStatus('Saving…');
+    if (autosaveTimer) clearTimeout(autosaveTimer);
+    autosaveTimer = setTimeout(() => btnSaveSettings.click(), 400);
     const target = ev.target as HTMLInputElement;
-    if (target?.name === 'accentLight' || target?.name === 'accentDark') previewAppearance();
+    if (target?.name === 'settingPalette') previewAppearance();
   });
 
   // Live Theme Switching
   tabSettings.querySelectorAll<HTMLInputElement>('input[name="settingTheme"]').forEach((radio) => {
     radio.addEventListener('change', () => {
-      if (radio.checked) applyTheme(radio.value);
+      if (radio.checked) {
+        applyTheme(radio.value);
+        syncPaletteTiles();
+      }
     });
   });
 
@@ -1218,27 +1263,36 @@ document.addEventListener('DOMContentLoaded', () => {
     const timeInput = tabSettings.querySelector<HTMLInputElement>('input[name="settingTimeFormat"]:checked');
     const unlockInput = tabSettings.querySelector<HTMLInputElement>('input[name="settingUnlockScope"]:checked');
 
-    const theme = (themeInput?.value || 'system') as 'system' | 'light' | 'dark' | 'sepia';
+    const theme = (themeInput?.value || 'system') as 'system' | 'light' | 'dark';
     const timeFormat = (timeInput?.value || '24h') as '12h' | '24h';
     const temporaryUnlockScope = (unlockInput?.value || 'THIS_TAB_ONLY') as 'THIS_TAB_ONLY' | 'ALL_TABS_UNTIL_EXPIRATION';
     const reducedMotion = settingReducedMotion.checked;
+    // Out-of-range numbers are brought back into range, and the box shows what was saved
+    const typedLimit = parseInt(settingTabLimit.value, 10);
+    const tabLimit = settingTabLimitEnabled.checked ? Math.min(MAX_TAB_LIMIT, Math.max(MIN_TAB_LIMIT, isNaN(typedLimit) ? DEFAULT_TAB_LIMIT : typedLimit)) : null;
+    if (tabLimit !== null) settingTabLimit.value = String(tabLimit);
 
     const res: any = await new Promise((resolve) => {
       chrome.runtime.sendMessage({
         type: 'UPDATE_SETTINGS',
         settings: {
           theme,
-          accentLight: readAccent('accentLight'),
-          accentDark: readAccent('accentDark'),
+          palette: readPalette(),
           timeFormat,
           reducedMotion,
+          tabLimit,
           temporaryUnlockScope,
         },
       }, resolve);
     });
 
     if (res?.success) {
-      showSettingsStatus('Settings saved.', 'status-msg success');
+      showSettingsStatus('Saved', 'status-msg success');
+      const savedFormat = (tabSettings.querySelector<HTMLInputElement>('input[name="settingTimeFormat"]:checked')?.value || '24h') as '12h' | '24h';
+      if (savedFormat !== currentTimeFormat) {
+        currentTimeFormat = savedFormat;
+        renderCollections(collectionsState);
+      }
       applyTheme(theme);
       applyReducedMotion(reducedMotion);
     } else {

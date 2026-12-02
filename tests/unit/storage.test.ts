@@ -86,7 +86,9 @@ describe('Moment Storage & Schema Architecture', () => {
 
     const migrated = migrateStorageState(raw);
     assert.equal(migrated.schemaVersion, 3);
-    assert.equal(migrated.settings.theme, 'sepia');
+    // The retired sepia look carries over as the light version of the Sand theme
+    assert.equal(migrated.settings.theme, 'light');
+    assert.equal(migrated.settings.palette, 'sand');
     assert.equal(migrated.settings.timeFormat, '24h');
     assert.ok(migrated.collections.col1);
     assert.equal(migrated.usage['2026-09-08:col1'].accumulatedMs, 5000);

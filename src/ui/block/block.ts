@@ -7,7 +7,6 @@ document.addEventListener('DOMContentLoaded', () => {
   initTheme();
   const urlParams = new URLSearchParams(window.location.search);
   const target = urlParams.get('target') || 'Managed Site';
-  const collection = urlParams.get('collection') || 'Default Boundaries';
   const collectionName = urlParams.get('collectionName');
   const customMessage = urlParams.get('message');
   const reason = urlParams.get('reason');
@@ -20,8 +19,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnClose = document.getElementById('btnClose')!;
 
   targetDisplay.textContent = sanitizeUrlForDisplay(target);
-  collectionDisplay.textContent =
-    collectionName && collectionName.trim().length > 0 ? collectionName.trim() : collection;
+  // Without a name there is nothing readable to show (the id is not for people), so hide the row
+  if (collectionName && collectionName.trim().length > 0) {
+    collectionDisplay.textContent = collectionName.trim();
+  } else {
+    collectionDisplay.closest('.meta-item')?.classList.add('is-hidden');
+  }
 
   if (customMessage && customMessage.trim().length > 0 && reasonDesc) {
     reasonDesc.textContent = customMessage.trim();
@@ -50,7 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const headline = document.querySelector('.headline');
     const hasCustomMessage = Boolean(customMessage && customMessage.trim().length > 0);
 
-    if (headline) headline.textContent = "You've reached today's limit";
+    if (headline) headline.textContent = "That's your time for today";
 
     const syncButton = () => {
       const ok = extensionIntention.value.trim().length >= 3;
@@ -63,7 +66,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const data = res && res.success ? res.data : null;
       if (!data) return;
       if (reasonDesc && !hasCustomMessage && data.formattedLimit) {
-        reasonDesc.textContent = `You've used your ${data.formattedLimit} for ${data.collectionName} today. It resets at midnight.`;
+        reasonDesc.textContent = `You've had your ${data.formattedLimit} of ${data.collectionName}. It comes back at midnight.`;
       }
       if (data.extensionAllowed) {
         const mins = Math.round(data.extensionMs / 60000);

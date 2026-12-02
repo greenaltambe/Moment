@@ -24,7 +24,9 @@ Unlike traditional punitive site blockers that act like digital prison guards—
 * **Strict Blocking Option**: Block access unconditionally without pause or pass options for periods requiring absolute focus.
 * **Opening Pause Messages**: Optional sharp, behavioral roasts (from *Mild* to *Brutal*) that puncture procrastination loops before the intervention begins.
 * **Private & Local-First**: Zero telemetry, zero analytics, zero external network requests. All data stays exclusively on your machine.
-* **Adaptive Theme System**: A flat, high-contrast design with *System*, *Light*, *Dark*, and *Calm Sepia* themes. The color you pick sets backgrounds, text and buttons together, and touch targets suit both desktop and mobile screens.
+* **Horizon Design**: A calm interface built around a sky and hills. On the pause page the sun rises as you breathe in and sets as you breathe out. Six hand-tuned themes (*Meadow*, *Dusk*, *Ember*, *Tide*, *Sand*, *Blossom*), each with a light and a dark version, follow your system or your choice. Fonts are bundled, and touch targets suit desktop and mobile.
+* **Longer Repeat Pauses (optional)**: A collection can make its pause longer on each visit during the day, so impulse visits cost more than deliberate ones.
+* **Tab Limit (optional)**: A small extra, off by default. Set a cap on how many tabs can be open; a new tab over the cap closes and the toolbar icon says "max" for a few seconds.
 * **Data Portability**: Full JSON backup, restore, and validation engine.
 
 ---
@@ -140,7 +142,7 @@ Moment is built on a **zero-telemetry, local-first** foundation:
 * **No Account Required**: Moment works entirely offline and will never require login, registration, or cloud connectivity.
 * **Local Storage Only**: All rules, collections, daily usage aggregations, and settings remain exclusively on your device in `chrome.storage.local`.
 * **Zero Browsing History Retention**: Moment does not maintain a history log or write visited URLs to disk (a short per-tab list is held in memory so "Go Back" works). Only per-collection daily totals (active browsing duration and, if longer repeat pauses are on, a visit count) are saved (`${dateKey}:${collectionId}`).
-* **Strict CSP**: Extension pages enforce a strict Content Security Policy (`default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none';`) prohibiting inline scripts, inline style attributes, external fonts, and remote code execution.
+* **Strict CSP**: Extension pages enforce a strict Content Security Policy (`default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none';`) prohibiting inline scripts, inline style attributes, remote fonts, and remote code execution. The two fonts Moment uses (Fraunces and Figtree, under the SIL Open Font License) ship inside the extension.
 
 For detailed privacy disclosures, see [PRIVACY.md](PRIVACY.md).
 
@@ -153,7 +155,7 @@ Moment adheres strictly to the principle of least privilege:
 | Permission | Purpose & Technical Justification |
 | :--- | :--- |
 | `storage` | Required to store rules, collections, user preferences, and daily usage counters locally. |
-| `tabs` | Required to detect the active tab's URL to evaluate site restrictions and track active browsing time. |
+| `tabs` | Required to detect the active tab's URL to evaluate site restrictions and track active browsing time, and, only if you turn on the optional tab limit, to count open tabs and close a new one over the limit. |
 | `webNavigation` | Required to intercept top-level document navigations before page load and redirect restricted sites to the calm intervention page. |
 | `alarms` | Required to reliably schedule pass expirations and periodic usage counter flush intervals within the ephemeral MV3 service worker lifecycle. |
 

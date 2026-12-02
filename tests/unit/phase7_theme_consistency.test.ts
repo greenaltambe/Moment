@@ -50,7 +50,7 @@ describe('Phase 7.1 — Theme Consistency & UI Polish', () => {
       assert.equal(isValidThemeSetting('system'), true);
       assert.equal(isValidThemeSetting('light'), true);
       assert.equal(isValidThemeSetting('dark'), true);
-      assert.equal(isValidThemeSetting('sepia'), true);
+      assert.equal(isValidThemeSetting('sepia'), false); // retired: now the Sand theme
 
       assert.equal(isValidThemeSetting(''), false);
       assert.equal(isValidThemeSetting('ocean'), false);
@@ -75,9 +75,9 @@ describe('Phase 7.1 — Theme Consistency & UI Polish', () => {
       assert.equal(resolveEffectiveTheme('dark', true), 'dark');
     });
 
-    it('SEPIA setting always resolves to sepia (regardless of system preference)', () => {
-      assert.equal(resolveEffectiveTheme('sepia', false), 'sepia');
-      assert.equal(resolveEffectiveTheme('sepia', true), 'sepia');
+    it('old SEPIA setting resolves to light (regardless of system preference)', () => {
+      assert.equal(resolveEffectiveTheme('sepia', false), 'light');
+      assert.equal(resolveEffectiveTheme('sepia', true), 'light');
     });
 
     it('SYSTEM setting follows prefers-color-scheme: light -> light', () => {
@@ -100,9 +100,9 @@ describe('Phase 7.1 — Theme Consistency & UI Polish', () => {
       assert.equal(effective, 'dark');
     });
 
-    it('Explicit SEPIA overrides both dark and light system preference', () => {
-      assert.equal(resolveEffectiveTheme('sepia', true), 'sepia');
-      assert.equal(resolveEffectiveTheme('sepia', false), 'sepia');
+    it('old SEPIA overrides both dark and light system preference', () => {
+      assert.equal(resolveEffectiveTheme('sepia', true), 'light');
+      assert.equal(resolveEffectiveTheme('sepia', false), 'light');
     });
 
     it('Invalid, null, or undefined theme falls back safely to system behavior', () => {
@@ -155,10 +155,12 @@ describe('Phase 7.1 — Theme Consistency & UI Polish', () => {
       assert.equal(mockEl.getAttribute('data-theme'), 'light');
       assert.equal(mockEl.getAttribute('data-effective-theme'), 'light');
 
+      // The retired sepia setting is shown as light (its palette moved to the Sand theme)
       const effectiveSepia = applyTheme('sepia', mockEl);
-      assert.equal(effectiveSepia, 'sepia');
-      assert.equal(mockEl.getAttribute('data-theme'), 'sepia');
-      assert.equal(mockEl.getAttribute('data-effective-theme'), 'sepia');
+      assert.equal(effectiveSepia, 'light');
+      assert.equal(mockEl.getAttribute('data-theme'), 'light');
+      assert.equal(mockEl.getAttribute('data-effective-theme'), 'light');
+      assert.equal(mockEl.getAttribute('data-palette'), 'meadow');
     });
 
     it('applies system setting correctly with fallback when window is undefined', () => {
@@ -198,13 +200,13 @@ describe('Phase 7.1 — Theme Consistency & UI Polish', () => {
       const updatedDark = await storage.getState();
       assert.equal(updatedDark.settings.theme, 'dark');
 
-      // Update to sepia
+      // Update to light
       await storage.updateState((draft: any) => {
-        draft.settings = { ...draft.settings, theme: 'sepia' };
+        draft.settings = { ...draft.settings, theme: 'light' };
       });
 
-      const updatedSepia = await storage.getState();
-      assert.equal(updatedSepia.settings.theme, 'sepia');
+      const updatedLight = await storage.getState();
+      assert.equal(updatedLight.settings.theme, 'light');
 
       // Update back to system
       await storage.updateState((draft: any) => {
@@ -373,34 +375,23 @@ describe('Phase 7.1 — Theme Consistency & UI Polish', () => {
       const content = fs.readFileSync(themeCssPath, 'utf8');
 
       assert.ok(content.includes('color-scheme: light dark;'), 'theme.css base must declare color-scheme: light dark');
-      assert.ok(content.includes('color-scheme: dark;'), 'theme.css dark theme must declare color-scheme: dark');
-      assert.ok(content.includes('color-scheme: light;'), 'theme.css light/sepia theme must declare color-scheme: light');
+      assert.ok(content.includes('color-scheme: dark;'), 'theme.css dark themes must declare color-scheme: dark');
+      assert.ok(content.includes('color-scheme: light;'), 'theme.css light themes must declare color-scheme: light');
     });
 
-    it('theme.css declares intentional palettes for light, dark, and sepia', () => {
+    it('theme.css declares a light and a dark version of each of the six themes', () => {
       const themeCssPath = path.join(ROOT_DIR, 'src/ui/theme.css');
       const content = fs.readFileSync(themeCssPath, 'utf8');
-
-      // Light/Base tokens
-      assert.ok(content.includes('--bg-main: #f4f8f4;'));
-      assert.ok(content.includes('--card-bg: #fcfefc;'));
-      assert.ok(content.includes('--text-main: #18251b;'));
-
-      // Dark tokens
-      assert.ok(content.includes('--bg-main: #0b100c;'));
-      assert.ok(content.includes('--card-bg: #141c16;'));
-      assert.ok(content.includes('--text-main: #e9eeea;'));
-      assert.ok(content.includes('--text-muted: #a2afa4;'));
-
-      // Sepia tokens
-      assert.ok(content.includes('--bg-main: #f5e8cf;'));
-      assert.ok(content.includes('--card-bg: #fcf4e2;'));
-      assert.ok(content.includes('--text-main: #3a2f18;'));
-      assert.ok(content.includes('--text-muted: #64563b;'));
-
-      // Modal backdrop & focus ring
-      assert.ok(content.includes('--modal-backdrop:'));
-      assert.ok(content.includes('--focus-ring:'));
+      for (const id of ['meadow', 'dusk', 'ember', 'tide', 'sand', 'blossom']) {
+        for (const mode of ['light', 'dark']) {
+          assert.ok(
+            content.includes(`[data-palette="${id}"][data-effective-theme="${mode}"]`),
+            `theme.css is missing ${id} ${mode}`
+          );
+        }
+      }
+      assert.ok(content.includes('--scrim:'));
+      assert.ok(content.includes('--sky-a-top:'));
     });
   });
 });

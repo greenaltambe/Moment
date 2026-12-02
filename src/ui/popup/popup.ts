@@ -7,7 +7,7 @@ import '../../shared/types.js';
 import { CurrentSiteState, TabUsageSummary } from '../../shared/messages.js';
 import { Collection } from '../../core/models/collection.js';
 import { isFocusRelevantCollection } from '../../core/focus/focus-validator.js';
-import { initTheme, applyTheme, setAccentPreferences } from '../theme.js';
+import { initTheme, applyTheme, setPalette } from '../theme.js';
 
 async function initPopup(): Promise<void> {
   initTheme();
@@ -99,12 +99,29 @@ async function initPopup(): Promise<void> {
     }
   }
 
+  // Optional tab limit: say how many tabs are open, only when a limit is on
+  function showTabCount(limit: unknown) {
+    const note = document.getElementById('tabLimitNote');
+    if (!note) return;
+    if (typeof limit !== 'number' || typeof chrome === 'undefined' || !chrome.tabs?.query) {
+      note.classList.add('is-hidden');
+      return;
+    }
+    chrome.tabs.query({}, (tabs: any[]) => {
+      const open = (tabs || []).length;
+      note.textContent = open >= limit ? `${open} of ${limit} tabs open. New tabs will close.` : `${open} of ${limit} tabs open.`;
+      note.classList.toggle('is-full', open >= limit);
+      note.classList.remove('is-hidden');
+    });
+  }
+
   // Fetch Settings (theme, reduced motion, etc.)
   function loadSettings() {
     if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
       chrome.runtime.sendMessage({ type: 'GET_SETTINGS' }, (res: any) => {
         if (res?.success && res.data) {
-          setAccentPreferences(res.data.accentLight, res.data.accentDark);
+          setPalette(res.data.palette);
+          showTabCount(res.data.tabLimit);
           applyTheme(res.data.theme);
           applyReducedMotion(Boolean(res.data.reducedMotion));
         }
@@ -464,7 +481,8 @@ async function initPopup(): Promise<void> {
     quickAddDrawer.classList.remove('is-hidden');
     quickAddDrawer.setAttribute('aria-hidden', 'false');
     btnOpenQuickAdd.setAttribute('aria-expanded', 'true');
-    quickAddCollectionSelect.focus();
+    // preventScroll: focusing must not slide the popup's content up
+    quickAddCollectionSelect.focus({ preventScroll: true });
   });
 
   btnCancelQuickAdd.addEventListener('click', () => {
@@ -842,7 +860,10 @@ async function initPopup(): Promise<void> {
   });
 
   // --- MOBILE SOFT KEYBOARD AUTO-SCROLL FIX ---
+  // Only on touch screens, where the keyboard covers the field. On a desktop this made the
+  // popup slide its content up every time a form opened.
   document.addEventListener('focusin', (e) => {
+    if (!window.matchMedia('(pointer: coarse)').matches) return;
     const target = e.target as HTMLElement;
     if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
       setTimeout(() => {

@@ -268,7 +268,7 @@ Phase 5 builds the human-facing interface for Moment, connecting the pure domain
 * **Popup (`src/ui/popup/`):** Lightweight, responsive popup displaying current site status, active collection/rule, time spent vs. daily limit, quick actions (`Edit in Dashboard`, `Remove Rule`), and an accessible quick-add progressive disclosure drawer.
 * **Options Dashboard (`src/ui/options/`):** 4-section dashboard:
   - *Collections & Rules:* Overview cards, target rule tables, exception badges, and rule/collection modals.
-  - *General Settings:* Theme switcher (`system`, `light`, `dark`, `sepia`), time format (`12h`, `24h`), and reduced motion preference.
+  - *General Settings:* Appearance (`system`, `light`, `dark`), one of six themes, time format (`12h`, `24h`), reduced motion, the optional tab limit, and temporary unlock scope. Changes save automatically.
   - *Import & Export:* Versioned JSON backup export and validated import (`merge` and `replace` modes).
   - *About & Privacy:* Local-first, zero-telemetry architecture statement and diagnostic info.
 
@@ -401,7 +401,7 @@ Phase 7.1 establishes a centralized, coherent design token architecture and fixe
 - **Deterministic Resolution:**
   - `LIGHT`: Always resolves to `'light'`
   - `DARK`: Always resolves to `'dark'`
-  - `SEPIA`: Always resolves to `'sepia'`
+  - `SEPIA` (retired in 1.4.0): resolves to `'light'`; stored sepia settings are migrated to the Sand theme
   - `SYSTEM`: Strictly tracks OS / browser `prefers-color-scheme` (`'dark'` if true, `'light'` if false)
   - Invalid / null fallback: Safely defaults to `SYSTEM`
 - **Zero White-Flash Initial Paint:** The default stylesheet evaluation applies dark tokens via `@media (prefers-color-scheme: dark)` immediately on HTML parse before any JavaScript execution.
@@ -410,9 +410,11 @@ Phase 7.1 establishes a centralized, coherent design token architecture and fixe
   - Registers `chrome.storage.onChanged` listener so setting changes in Options reflect immediately across open Popups, Interventions, and Block pages without requiring extension reloads.
 
 ### 3. Coherent Color Tokens & Accessibility
-- **WCAG Compliance:** Both Light (18.7:1), Dark (14.5:1), and Sepia (10.1:1) exceed WCAG AAA / AA contrast requirements for text, cards, borders, badges, and focus rings.
+- **WCAG Compliance:** Every theme, light and dark, is checked by `tests/unit/themes.test.ts`, which reads `theme.css` and fails the build if body text drops below 7:1, secondary text or buttons below 4.5:1, or field outlines below 3:1.
 - **Native Form Controls:** Explicitly scoped `color-scheme` declarations (`light dark`, `dark`, `light`) ensure browser-native form inputs, selects, radios, checkboxes, and scrollbars render matching system controls.
 - **Complete Surface Coverage:** Popup, Options Dashboard, Modals (Collection/Rule/Confirm), Focus Mode Drawer, Intervention Shell, and Block Page all link `theme.css` and consume semantic design tokens.
+
+> **Note (1.4.0):** Sections above describe the original theme work. Sepia and the accent-color picker were replaced by six hand-tuned themes; see Phase 14 below.
 
 ---
 
@@ -457,7 +459,25 @@ Phase 8 hardens Moment against edge-case lifecycle crashes, storage corruption, 
 - **Zero-innerHTML Security Invariant:** To satisfy strict AMO review criteria and eliminate script injection attack surfaces, dynamic UI views (Options dashboard and Popup) use safe DOM APIs (`document.createElement`, `textContent`, `replaceChildren`, `dataset`) with zero assignments to `innerHTML`.
 - **Architectural Enforcement:** Enforced by `scripts/lint.js` (Invariants 4 & 5) and automated regression tests (`tests/unit/phase5_1_1_regression.test.ts`) to prevent regression across future builds.
 
+---
 
+## Phase 14: Horizon Redesign & Optional Tab Limit (1.4.0)
 
+### 1. Themes
+- Six hand-tuned themes (`meadow`, `dusk`, `ember`, `tide`, `sand`, `blossom`), each with a light and a dark version, are written out as plain CSS in [`src/ui/theme.css`](src/ui/theme.css) under `[data-palette="…"][data-effective-theme="…"]`. No colors are computed at runtime.
+- `src/shared/themes.ts` holds the theme names and `readLegacyAppearance()`, which carries older settings over: `theme: 'sepia'` becomes light + `sand`, and an old accent color maps to the nearest theme. The settings field `palette` replaces `accentLight` / `accentDark`. Storage migration and backup import both use it, so old backups still import.
+- [`src/ui/theme.ts`](src/ui/theme.ts) sets `data-theme`, `data-effective-theme` and `data-palette`, follows the OS preference, syncs open pages through `storage.onChanged`, and caches the appearance in `localStorage` for first paint.
+- Fraunces and Figtree (SIL OFL, licenses in `src/ui/fonts/`) are bundled and loaded with `@font-face`.
 
+### 2. The Horizon scene
+- [`src/ui/landscape.css`](src/ui/landscape.css) draws the sky (two cross-fading layers), sun and three hills from theme variables. The pause page drives it with `data-phase` on the root element (`inhale`, `hold`, `exhale`, `rest`, `done`); timed pauses set `data-mode="timer"` and a `--t` progress value; the block page uses `data-scene="dusk"`. Reduced motion (system or Moment's own setting) gives a still scene.
+- Shared components live in [`src/ui/ui.css`](src/ui/ui.css); each page adds a small stylesheet. The pause and block pages scroll their middle section while the choice stays fixed, and "Need access right now?" sits below the first screen on purpose.
 
+### 3. Optional tab limit
+- Setting `tabLimit` (`null` = off, otherwise a whole number from 2 to 50) in `UserSettings`, sanitized in storage migration, backup import and `UPDATE_SETTINGS`.
+- [`src/core/tab-limit.ts`](src/core/tab-limit.ts) is a pure decision function (`decideNewTab`). It never closes Moment's own pages or tabs the browser restored asleep, leaves tabs alone for 20 seconds after browser startup, and does not enforce on a burst of five or more tabs within two seconds (session restore, "open all bookmarks").
+- The background listens through the adapter's `onTabCreated` and `onBrowserStartup`, counts tabs across all windows, closes the over-limit tab, and flashes a "max" toolbar badge on the current tab for five seconds. The popup shows "N of M tabs open" only while a limit is set.
+- No new permission is needed (`tabs` is already requested), and no tab addresses or titles are stored.
+
+### 4. Other fixes in this release
+- The time-format setting now applies to schedule text; collection marker colors are drawn from stored data and validated as hex; settings save automatically; the popup keeps one fixed height and no longer scrolls when a form opens.

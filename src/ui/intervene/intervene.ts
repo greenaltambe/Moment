@@ -30,8 +30,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const statusMsg = document.getElementById('statusMsg')!;
 
   // Dynamic elements
-  const breathePacer = document.getElementById('breathePacer')!;
-  const breatheCircle = document.getElementById('breatheCircle')!;
   const breathePhaseText = document.getElementById('breathePhaseText')!;
   const timerContainer = document.getElementById('timerContainer')!;
   const timerDisplay = document.getElementById('timerDisplay')!;
@@ -45,7 +43,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const scopeThisTab = document.getElementById('scopeThisTab') as HTMLInputElement | null;
   const scopeAllTabs = document.getElementById('scopeAllTabs') as HTMLInputElement | null;
 
+  const scopeHelp = document.getElementById('scopeHelp');
   function updateScopeSelection() {
+    if (scopeHelp && scopeThisTab && scopeAllTabs) {
+      scopeHelp.textContent = scopeAllTabs.checked
+        ? 'The site opens in every tab until your access time runs out.'
+        : 'Only this tab opens the site. Your other tabs stay paused.';
+    }
     if (scopeCardThisTab && scopeThisTab) {
       scopeCardThisTab.classList.toggle('selected', scopeThisTab.checked);
     }
@@ -94,6 +98,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const RENEWED_AT_KEY = 'momentPauseRenewedAt';
   const RENEW_LOOP_WINDOW_MS = 5000;
 
+  // The scene reacts to these two attributes on the root element (see landscape.css)
+  const root = document.documentElement;
+  const setPhase = (phase: string) => {
+    if (phase) root.dataset.phase = phase;
+    else delete root.dataset.phase;
+  };
+
   // Motion can be reduced by the operating system or in Moment's settings. Asked each time,
   // because the setting arrives from the background and can change while the page is open.
   const systemReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -115,7 +126,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Never run a timer that can't be completed
         if (res?.stale) {
           if (justRenewed) {
-            statusMsg.textContent = 'Could not start a new pause. Open the site again to retry.';
+            statusMsg.textContent = 'A new pause would not start. Open the site again to retry.';
           } else {
             renewPause();
           }
@@ -136,12 +147,13 @@ document.addEventListener('DOMContentLoaded', () => {
             }
           }
           if (res.data.collectionName) {
-            subtitleEl.textContent = `Paused by your '${res.data.collectionName}' collection.`;
+            // Said on hover, instead of one more line on the screen
+            destUrlEl.title = `From your '${res.data.collectionName}' collection`;
           }
         }
         setupInterventionUI();
         if (justRenewed) {
-          statusMsg.textContent = 'Your earlier pause was no longer valid, so a new one has started.';
+          statusMsg.textContent = 'That pause had gone stale, so here is a fresh one.';
         }
       }
     );
@@ -165,7 +177,7 @@ document.addEventListener('DOMContentLoaded', () => {
     resumePause = () => {};
     btnComplete.disabled = true;
     btnComplete.setAttribute('aria-disabled', 'true');
-    statusMsg.textContent = 'Starting a new pause...';
+    statusMsg.textContent = 'Starting a fresh pause…';
 
     chrome.runtime.sendMessage({ type: 'RENEW_INTERVENTION', targetUrl }, (res: any) => {
       if (res?.success && res.data?.url) {
@@ -201,7 +213,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const wait = minutes ? `${minutes} min${seconds ? ` ${seconds} sec` : ''}` : `${seconds} seconds`;
 
     const visitNote = document.getElementById('visitNote')!;
-    visitNote.textContent = `${activeVisitNumber}${suffix} visit today. This pause lasts ${wait}.`;
+    visitNote.textContent = `This is your ${activeVisitNumber}${suffix} visit today, so this one takes ${wait}.`;
     visitNote.classList.remove('is-hidden');
   }
 
@@ -213,6 +225,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const canProceed = isTimerCompleted && hasText;
       btnComplete.disabled = !canProceed;
       btnComplete.setAttribute('aria-disabled', String(!canProceed));
+      // Otherwise Continue just sits disabled with no hint as to why
+      if (isTimerCompleted && !hasText) {
+        statusMsg.textContent = 'Write a few words about why, then you can continue.';
+      } else if (hasText && statusMsg.textContent?.startsWith('Write a few words')) {
+        statusMsg.textContent = '';
+      }
     } else {
       btnComplete.disabled = !isTimerCompleted;
       btnComplete.setAttribute('aria-disabled', String(!isTimerCompleted));
@@ -259,10 +277,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // MODE A: Conscious Confirmation
   function setupConfirmIntervention() {
-    headlineEl.textContent = 'Pause for a moment';
+    headlineEl.textContent = 'Do you want to go in?';
+    // Nothing to wait for: the sun simply stays up
+    if (!prefersReducedMotion()) setPhase('done');
     isTimerCompleted = true;
     updateCompletionButtonState();
-    statusMsg.textContent = 'It is up to you: continue, or turn back.';
+    statusMsg.textContent = 'Either answer is fine. Just choose it on purpose.';
   }
 
   // MODE B: Intent Timer
@@ -270,9 +290,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const totalSeconds = activeDurationSeconds > 0 ? activeDurationSeconds : 5;
     let remainingSeconds = totalSeconds;
 
-    headlineEl.textContent = 'Wait a moment';
+    headlineEl.textContent = 'Sit with it for a bit';
     if (!customOpeningMessage) {
-      subtitleEl.textContent = 'Please pause briefly before continuing.';
+      subtitleEl.textContent = 'Urges tend to pass. The site will still be there.';
     }
     timerContainer.classList.remove('is-hidden');
     // Long escalated waits read better as minutes and seconds
@@ -284,6 +304,9 @@ document.addEventListener('DOMContentLoaded', () => {
     updateCompletionButtonState();
     showVisitNote(totalSeconds);
 
+    root.dataset.mode = 'timer';
+    root.style.setProperty('--t', '0');
+
     const durationMs = totalSeconds * 1000;
     let bankedMs = 0; // On-screen time from before the latest interruption
     let runningSince = 0;
@@ -294,17 +317,19 @@ document.addEventListener('DOMContentLoaded', () => {
       const secondsLeft = Math.ceil(remainingMs / 1000);
 
       timerDisplay.textContent = formatWait(secondsLeft);
-      // The ring empties as the wait runs (its path length is 100)
+      // The thin line unwinds, and the sun moves on, as the wait runs
       const percent = (remainingMs / durationMs) * 100;
-      timerProgressBar.style.strokeDashoffset = String(100 - percent);
+      timerProgressBar.style.width = `${percent}%`;
+      root.style.setProperty('--t', String(1 - remainingMs / durationMs));
 
       if (remainingMs <= 0) {
         if (timerInterval) clearInterval(timerInterval);
         timerInterval = null;
         isTimerCompleted = true;
         timerDisplay.textContent = '0s';
-        timerProgressBar.style.strokeDashoffset = '100';
-        statusMsg.textContent = 'Pause complete. You may intentionally continue.';
+        timerProgressBar.style.width = '0%';
+        root.style.setProperty('--t', '1');
+        statusMsg.textContent = 'That is the whole wait. Still want to go in?';
         updateCompletionButtonState();
       }
     };
@@ -319,7 +344,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (timerInterval || isTimerCompleted) return;
       runningSince = Date.now();
       timerInterval = setInterval(tick, 100);
-      if (bankedMs > 0) statusMsg.textContent = 'The timer stopped while you were away.';
+      if (bankedMs > 0) statusMsg.textContent = 'The timer waited for you while you were away.';
     };
 
     // A page opened in a background tab waits until it is looked at
@@ -330,10 +355,9 @@ document.addEventListener('DOMContentLoaded', () => {
   function setupBreathingIntervention() {
     headlineEl.textContent = 'Take a breath';
     if (!customOpeningMessage) {
-      subtitleEl.textContent = 'Follow the gentle rhythm to center your attention.';
+      subtitleEl.textContent = 'Let your shoulders drop, and follow along.';
     }
 
-    breathePacer.classList.remove('is-hidden');
     breathePhaseText.classList.remove('is-hidden');
 
     isTimerCompleted = false;
@@ -341,10 +365,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 4-Phase box breathing: Inhale (4s), Hold (2s), Exhale (4s), Rest (2s) = 12s total
     const phases = [
-      { name: 'Breathe in...', duration: 4000, className: 'inhale' },
-      { name: 'Hold...', duration: 2000, className: 'hold' },
-      { name: 'Breathe out...', duration: 4000, className: 'exhale' },
-      { name: 'Rest...', duration: 2000, className: 'rest' },
+      { name: 'Breathe in', duration: 4000, className: 'inhale' },
+      { name: 'Hold it there', duration: 2000, className: 'hold' },
+      { name: 'And let it go', duration: 4000, className: 'exhale' },
+      { name: 'Rest', duration: 2000, className: 'rest' },
     ];
 
     let currentPhaseIdx = 0;
@@ -366,8 +390,12 @@ document.addEventListener('DOMContentLoaded', () => {
         : phase.name;
 
       if (!stillOrb) {
-        breatheCircle.className = `breathe-circle ${phase.className}`;
-        breathePacer.dataset.phase = phase.className;
+        setPhase(phase.className);
+        // Each instruction drifts in rather than snapping into place
+        breathePhaseText.animate?.(
+          [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
+          { duration: 700, easing: 'ease-out' }
+        );
       }
 
       phaseTimeout = setTimeout(() => {
@@ -380,7 +408,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (cycleCount >= requiredCycles) {
           phaseTimeout = null;
           if (wasInterrupted) statusMsg.textContent = '';
-          breathePhaseText.textContent = 'Breathing complete. You may continue.';
+          breathePhaseText.textContent = 'Nicely done. Still want to go in?';
+          // The sun stays up and rests, instead of dropping the moment you are done
+          if (!prefersReducedMotion()) setPhase('done');
           isTimerCompleted = true;
           updateCompletionButtonState();
         } else {
@@ -396,16 +426,16 @@ document.addEventListener('DOMContentLoaded', () => {
       phaseTimeout = null;
       currentPhaseIdx = 0;
       wasInterrupted = true;
-      breatheCircle.className = 'breathe-circle';
+      setPhase('');
     };
     resumePause = () => {
       if (phaseTimeout || isTimerCompleted) return;
       if (wasInterrupted) {
-        statusMsg.textContent = 'You were away, so this breath starts again.';
+        statusMsg.textContent = 'Welcome back. Let us take that breath again.';
       }
-      // Style the orb at its resting size first. Without this flush it is unhidden and scaled up in
-      // the same frame, so the inhale starts at full size and never visibly grows.
-      void breatheCircle.offsetWidth;
+      // Let the scene settle at its resting position first. Without this flush the first
+      // inhale can start from the finished position and never visibly rise.
+      void root.offsetWidth;
       runBreathingPhase();
     };
 
@@ -419,7 +449,7 @@ document.addEventListener('DOMContentLoaded', () => {
     isLeaving = true;
     btnComplete.disabled = true;
     btnComplete.setAttribute('aria-disabled', 'true');
-    statusMsg.textContent = 'Authorizing temporary access...';
+    statusMsg.textContent = 'Opening it…';
 
     const intentionText = intentionInput ? intentionInput.value.trim() : '';
     const unlockScope = scopeAllTabs && scopeAllTabs.checked
@@ -439,8 +469,8 @@ document.addEventListener('DOMContentLoaded', () => {
         (res: any) => {
           if (res && res.success && res.data?.targetUrl) {
             const scopeMsg = unlockScope === 'ALL_TABS_UNTIL_EXPIRATION'
-              ? 'Authorized across all tabs for 5 minutes.'
-              : "Authorized. You're free to browse for 5 minutes.";
+              ? 'Go ahead. Every tab is open for 5 minutes.'
+              : 'Go ahead. You have 5 minutes.';
             statusMsg.textContent = scopeMsg;
             // Mandatory Invariant: Use window.location.replace to eliminate back-button loops
             window.location.replace(res.data.targetUrl);

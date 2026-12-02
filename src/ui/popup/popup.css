@@ -1,3 +1,8 @@
+/**
+ * The popup: a small morning scene with the current site said over the sky, and everything
+ * you can do on a sheet beneath. It keeps one fixed height so nothing jumps when a form opens.
+ */
+
 html, body {
   width: 360px;
   min-height: 400px;
@@ -5,130 +10,196 @@ html, body {
 }
 
 body {
-  max-height: 600px;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden;
 }
 
 .is-hidden {
   display: none !important;
 }
 
+/* A fixed height: opening the add-site or focus form swaps content, it never resizes the popup */
 .popup-container {
   display: flex;
   flex-direction: column;
+  height: 580px;
   min-height: 400px;
 }
 
-/* ---------- Header & footer ---------- */
+/* ---------- Over the sky ---------- */
 .popup-header {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-md);
-  padding: var(--space-md) var(--space-lg);
-  border-bottom: 1px solid var(--border);
+  padding: var(--space-md) var(--space-lg) 0;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-sm);
+  padding: 4px 14px 4px 6px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--sheet) 72%, transparent);
 }
 
 .brand-icon {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
 }
 
 h1 {
-  font-size: 17px;
-  font-weight: 700;
-}
-
-.popup-main {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-lg);
-  padding: var(--space-lg);
-  background: var(--card-bg);
-}
-
-.popup-footer {
-  padding: var(--space-sm) var(--space-lg);
-  border-top: 1px solid var(--border);
-  text-align: center;
-}
-
-.footer-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--touch-target-min);
-  padding: 0 var(--space-lg);
-  border-radius: var(--radius-md);
-  color: var(--text-main);
+  font-family: var(--font-text);
   font-size: 14px;
   font-weight: 600;
-  text-decoration: none;
 }
 
-.footer-link:hover {
-  background: var(--elevated-bg);
-}
-
-.footer-link:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
-/* ---------- State pill: filled in the accent only when something applies ---------- */
+/* What is happening, said quietly beside a dot */
 .status-badge {
-  padding: 4px 10px;
-  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 12px;
   border-radius: var(--radius-full);
-  font-size: 12.5px;
-  font-weight: 600;
+  background: color-mix(in srgb, var(--sheet) 72%, transparent);
+  font-size: 13px;
+  font-weight: 500;
   white-space: nowrap;
 }
 
-.status-allowed,
-.status-paused,
-.status-intent-pass,
-.status-focus-mode {
-  background: var(--accent-light);
-  color: var(--text-main);
+.status-badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  background: var(--ink-soft);
+}
+
+.status-allowed::before,
+.status-paused::before,
+.status-intent-pass::before,
+.status-focus-mode::before {
+  background: var(--accent);
 }
 
 .status-blocked {
-  background: var(--danger-light);
+  background: var(--danger-soft);
   color: var(--danger);
 }
 
+.status-blocked::before {
+  background: var(--danger);
+}
+
 .status-limit {
-  background: var(--warning-light);
-  color: var(--warning);
+  background: var(--warn-soft);
+  color: var(--warn);
 }
 
-.status-unconfigured {
-  border-color: var(--border);
-  color: var(--text-muted);
+.status-limit::before {
+  background: var(--warn);
 }
 
-/* ---------- Current site ---------- */
+.current-site-card {
+  flex-shrink: 0;
+  padding: var(--space-lg) var(--space-xl) 0;
+  text-align: center;
+}
+
 .site-host {
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.25;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.2;
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 
 .site-meta {
   margin-top: var(--space-xs);
-  color: var(--text-muted);
-  font-size: 13.5px;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.scene {
+  flex-shrink: 0;
+  height: 84px;
+  overflow: hidden;
+}
+
+/* The sun sits low behind the hills: it never reaches the words above */
+.scene .sun {
+  width: 56px;
+  bottom: 18px;
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--sun) 30%, transparent);
+}
+
+/* ---------- The sheet ---------- */
+.popup-sheet {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: -1px;
+  background: var(--sheet);
+}
+
+.popup-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-height: 0;
+  padding: var(--space-lg) var(--space-lg) var(--space-sm);
+  overflow-y: auto;
+}
+
+.popup-footer {
+  flex-shrink: 0;
+  padding: 0 var(--space-lg) var(--space-sm);
+  text-align: center;
+}
+
+.footer-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target-min);
+  border-radius: var(--radius-full);
+  color: var(--ink-soft);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.footer-link:hover {
+  background: var(--sheet-2);
+  color: var(--ink);
+}
+
+.footer-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* A form open: the other actions step aside too, so there is one thing to do */
+.popup-container:has(#quickAddDrawer:not(.is-hidden)) .focus-mode-section,
+.popup-container:has(#focusSetupDrawer:not(.is-hidden)) .actions-section {
+  display: none;
+}
+
+/* A form open: the site and the scene step aside so the form has the whole popup */
+.popup-container:has(#quickAddDrawer:not(.is-hidden)) .current-site-card,
+.popup-container:has(#quickAddDrawer:not(.is-hidden)) .scene,
+.popup-container:has(#focusSetupDrawer:not(.is-hidden)) .current-site-card,
+.popup-container:has(#focusSetupDrawer:not(.is-hidden)) .scene {
+  display: none;
+}
+
+.popup-container:has(#quickAddDrawer:not(.is-hidden)) .popup-sheet,
+.popup-container:has(#focusSetupDrawer:not(.is-hidden)) .popup-sheet {
+  margin-top: var(--space-md);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
 }
 
 /* ---------- Something running right now ---------- */
@@ -138,57 +209,63 @@ h1 {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  padding: var(--space-md) var(--space-lg);
+  padding: var(--space-lg);
   border-radius: var(--radius-lg);
-  background: var(--accent-light);
+  background: var(--accent-soft);
+  text-align: center;
 }
 
 .focus-mode-header,
 .site-pass-header,
 .intent-pass-header {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-md);
+  flex-direction: column-reverse;
 }
 
 .focus-mode-badge,
 .site-pass-badge,
 .intent-pass-badge {
-  font-weight: 600;
+  font-size: 14px;
+  color: var(--ink-soft);
 }
 
 .focus-mode-timer,
 .site-pass-timer,
 .intent-pass-timer {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .focus-mode-scope,
 .site-pass-scope,
 .intent-pass-scope {
-  font-size: 13.5px;
+  font-size: 14px;
   overflow-wrap: anywhere;
+}
+
+.focus-mode-card .btn-outline-danger,
+.site-pass-card .btn-outline-danger,
+.intent-pass-card .btn-outline-danger {
+  background: var(--sheet);
 }
 
 .focus-end-panel {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-}
-
-.focus-end-panel .site-meta {
-  color: var(--text-main);
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--sheet);
+  text-align: left;
 }
 
 /* ---------- Today's usage ---------- */
 .usage-card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
-  padding-top: var(--space-lg);
-  border-top: 1px solid var(--border);
+  gap: var(--space-sm);
 }
 
 .usage-header {
@@ -203,13 +280,12 @@ h1 {
 }
 
 .usage-badge {
-  color: var(--text-muted);
+  color: var(--ink-soft);
   font-size: 13px;
 }
 
 .usage-badge.exhausted {
   color: var(--danger);
-  font-weight: 600;
 }
 
 .usage-body {
@@ -225,15 +301,16 @@ h1 {
 }
 
 .usage-value {
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .usage-sublabel {
-  color: var(--text-muted);
+  color: var(--ink-soft);
   font-size: 13px;
+  white-space: nowrap;
 }
 
 .usage-divider {
@@ -244,7 +321,7 @@ h1 {
   height: 8px;
   overflow: hidden;
   border-radius: var(--radius-full);
-  background: var(--elevated-bg);
+  background: var(--sheet-2);
 }
 
 .usage-progress-bar {
@@ -261,8 +338,7 @@ h1 {
 
 .usage-limit-notice {
   color: var(--danger);
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 14px;
 }
 
 /* ---------- Actions ---------- */
@@ -281,6 +357,11 @@ h1 {
   width: 100%;
 }
 
+.actions-section .btn,
+#btnOpenFocusSetup {
+  min-height: 48px;
+}
+
 .actions-row {
   display: flex;
   gap: var(--space-sm);
@@ -291,24 +372,25 @@ h1 {
   padding-inline: var(--space-sm);
 }
 
-/* ---------- Quick add & focus setup ---------- */
-.quick-add-drawer,
-.focus-setup-drawer {
-  padding: var(--space-lg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-}
-
+/* ---------- Forms: add this site, start a focus session ---------- */
 .quick-add-form,
 .focus-setup-form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-lg);
+  gap: var(--space-md);
 }
 
 .drawer-title {
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 22px;
+}
+
+/* The site is already named; its label is read aloud but not printed */
+.quick-add-form .form-group:first-of-type .form-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .form-group {
@@ -318,36 +400,38 @@ h1 {
 }
 
 .pattern-preview {
-  padding: 10px 12px;
+  padding: 10px 14px;
   border-radius: var(--radius-md);
-  background: var(--elevated-bg);
+  background: var(--sheet-2);
   font-family: var(--font-mono);
   font-size: 13.5px;
   overflow-wrap: anywhere;
 }
 
+/* A segmented choice: the radio itself is hidden, the whole segment shows the state */
 .focus-duration-group {
   display: flex;
-  gap: var(--space-xs);
+  gap: var(--space-2xs);
+  padding: var(--space-xs);
+  border-radius: var(--radius-full);
+  background: var(--sheet-2);
 }
 
-/* Segmented choice: the radio itself is hidden, the whole segment shows the state */
 .focus-duration-pill {
   position: relative;
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: var(--touch-target-min);
-  border: 1px solid var(--input-border);
-  border-radius: var(--radius-md);
-  font-size: 13.5px;
+  min-height: 40px;
+  border-radius: var(--radius-full);
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .focus-duration-pill:hover {
-  background: var(--elevated-bg);
+  background: var(--accent-soft);
 }
 
 .focus-duration-pill input[type="radio"] {
@@ -359,44 +443,46 @@ h1 {
 }
 
 .focus-duration-pill:has(input:checked) {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
+  background: var(--sheet);
+  box-shadow: 0 1px 6px -2px rgba(40, 30, 20, 0.35), inset 0 0 0 1.5px var(--accent);
 }
 
 .focus-duration-pill:has(input:focus-visible) {
-  outline: 2px solid var(--focus-ring);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 .focus-collections-list {
   display: flex;
   flex-direction: column;
-  max-height: 180px;
+  max-height: 150px;
   overflow-y: auto;
-  border: 1px solid var(--border);
   border-radius: var(--radius-md);
+  background: var(--sheet-2);
   padding: var(--space-xs);
 }
 
-.focus-collections-list .site-meta {
-  margin: 0;
+.focus-collections-list .field-hint {
   padding: var(--space-sm);
 }
 
+/* The name on the left, its switch on the right */
 .focus-collection-item {
   display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
   align-items: center;
   gap: var(--space-md);
   min-height: var(--touch-target-min);
-  padding: 0 var(--space-sm);
+  padding: 0 var(--space-md);
   border-radius: var(--radius-sm);
+  font-weight: 500;
   cursor: pointer;
   user-select: none;
 }
 
 .focus-collection-item:hover {
-  background: var(--elevated-bg);
+  background: var(--accent-soft);
 }
 
 .drawer-actions {
@@ -413,6 +499,20 @@ h1 {
   width: auto;
 }
 
+.tab-limit-note {
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+}
+
+.tab-limit-note.is-full {
+  color: var(--warn);
+}
+
+.site-meta.is-note {
+  margin: 0;
+}
+
 .status-msg:empty {
   display: none;
 }
@@ -421,7 +521,15 @@ h1 {
   html, body {
     width: 100%;
     min-width: 0;
-    max-height: none;
+  }
+
+  .popup-container {
+    height: 100dvh;
+  }
+
+  /* overflow-y: auto keeps a long page scrollable on phones */
+  body {
+    overflow-y: auto;
   }
 }
 
@@ -430,4 +538,18 @@ h1 {
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* Compact choices inside the popup's forms, so the longest form fits without scrolling */
+.quick-add-form .radio-option {
+  min-height: 40px;
+}
+
+.quick-add-form .radio-group {
+  gap: var(--space-xs);
+}
+
+.quick-add-form,
+.focus-setup-form {
+  gap: var(--space-sm);
 }

@@ -344,7 +344,7 @@ describe('Phase 5 UI: Background CRUD Lifecycle & Engine Synchronization', () =>
 
     // Populate storage with collections, settings, AND active runtime grants/interventions
     await storage.updateState((draft: any) => {
-      draft.settings.theme = 'sepia';
+      draft.settings.theme = 'dark';
       draft.collections['col_news'] = {
         id: 'col_news',
         name: 'News',
@@ -371,7 +371,7 @@ describe('Phase 5 UI: Background CRUD Lifecycle & Engine Synchronization', () =>
     // Assert: Runtime nonces and temporary grants MUST NOT be in the export payload
     assert.equal((exportPayload as any).runtime, undefined);
     assert.equal((exportPayload as any).collections['col_news'].name, 'News');
-    assert.equal(exportPayload.settings.theme, 'sepia');
+    assert.equal(exportPayload.settings.theme, 'dark');
 
     // Verify payload validation accepts the clean export
     const valResult = validateImportPayload(exportPayload);

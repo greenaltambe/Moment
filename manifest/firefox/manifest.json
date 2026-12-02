@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Moment: Intentional Website Blocker",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Create a moment between impulse and action. A research-informed, privacy-first intentionality tool.",
   "browser_specific_settings": {
     "gecko": {
@@ -29,6 +29,7 @@
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
     "48": "icons/icon-48.png",
+    "64": "icons/icon-64.png",
     "96": "icons/icon-96.png",
     "128": "icons/icon-128.png"
   },
@@ -56,8 +57,14 @@
         "ui/block/block.css",
         "ui/theme.css",
         "ui/ui.css",
+        "ui/landscape.css",
         "ui/theme.js",
+        "ui/leave-gate.js",
+        "ui/fonts/fraunces-latin-wght-normal.woff2",
+        "ui/fonts/fraunces-latin-wght-italic.woff2",
+        "ui/fonts/figtree-latin-wght-normal.woff2",
         "shared/urls.js",
+        "shared/themes.js",
         "icons/icon-16.png",
         "icons/icon-32.png",
         "icons/icon-48.png",

@@ -84,6 +84,14 @@ class MockBrowserAdapter implements BrowserAdapter {
     };
   }
 
+  onTabCreated() {
+    return () => {};
+  }
+
+  onBrowserStartup() {
+    return () => {};
+  }
+
   onTabRemoved(listener: (tabId: number) => void) {
     this.tabRemovedListeners.push(listener);
     return () => {

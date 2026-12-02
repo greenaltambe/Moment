@@ -73,11 +73,11 @@ describe('Phase 12: UI & Accessibility Polish Pass', () => {
       assert.ok(themeCss.includes('--transition-normal:'), 'theme.css must declare --transition-normal');
     });
 
-    it('maintains support for all 4 color schemes (Light, Dark, Sepia, System)', () => {
-      assert.ok(themeCss.includes(':root'), 'theme.css must support base light theme');
-      assert.ok(themeCss.includes('[data-theme="dark"]'), 'theme.css must support dark theme attribute');
-      assert.ok(themeCss.includes('[data-theme="sepia"]'), 'theme.css must support sepia theme attribute');
-      assert.ok(themeCss.includes('@media (prefers-color-scheme: dark)'), 'theme.css must support system dark theme');
+    it('supports light, dark and the system preference for every theme', () => {
+      assert.ok(themeCss.includes(':root'), 'theme.css must declare a default theme');
+      assert.ok(themeCss.includes('[data-effective-theme="dark"]'), 'theme.css must support dark');
+      assert.ok(themeCss.includes('[data-effective-theme="light"]'), 'theme.css must support light');
+      assert.ok(themeCss.includes('@media (prefers-color-scheme: dark)'), 'theme.css must support system dark');
     });
   });
 
@@ -109,11 +109,12 @@ describe('Phase 12: UI & Accessibility Polish Pass', () => {
   describe('Accessible Focus States', () => {
     it('provides :focus-visible indicators in all stylesheet surfaces', () => {
       const sheets = [
+        // The shared sheets own focus styling for every page; the page sheets add their own
+        // only for controls they draw themselves
         { name: 'theme.css', content: themeCss },
+        { name: 'ui.css', content: fs.readFileSync(path.resolve('src/ui/ui.css'), 'utf8') },
         { name: 'options.css', content: optionsCss },
         { name: 'popup.css', content: popupCss },
-        { name: 'intervene.css', content: interveneCss },
-        { name: 'block.css', content: blockCss },
       ];
 
       for (const sheet of sheets) {

@@ -8,9 +8,15 @@
   <link rel="icon" type="image/png" sizes="16x16" href="../../icons/icon-16.png">
   <link rel="stylesheet" href="../theme.css">
   <link rel="stylesheet" href="../ui.css">
+  <link rel="stylesheet" href="../landscape.css">
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
+  <div class="sky" aria-hidden="true">
+    <div class="sky-a"></div>
+    <div class="sky-b"></div>
+  </div>
+
   <div class="popup-container">
     <header class="popup-header">
       <div class="brand">
@@ -20,13 +26,23 @@
       <span id="siteStatusBadge" class="status-badge status-unconfigured" aria-live="polite">Checking...</span>
     </header>
 
-    <main class="popup-main">
-      <!-- Current Site Status Card -->
-      <section class="current-site-card" aria-label="Current website status">
-        <div id="siteDisplay" class="site-host">Detecting tab...</div>
-        <div id="collectionRuleIndicator" class="site-meta">Not in Moment</div>
-      </section>
+    <!-- Current Site: said over the sky -->
+    <section class="current-site-card" aria-label="Current website status">
+      <div id="siteDisplay" class="site-host">Detecting tab...</div>
+      <div id="collectionRuleIndicator" class="site-meta">Not in Moment</div>
+    </section>
 
+    <div class="scene" aria-hidden="true">
+      <div class="sun"></div>
+      <svg class="hills" viewBox="0 0 1200 400" preserveAspectRatio="none" focusable="false">
+        <path class="hill-1" d="M0 190C180 120 360 110 560 160S900 230 1200 140V400H0Z"></path>
+        <path class="hill-2" d="M0 270C200 210 380 210 580 252S900 310 1200 232V400H0Z"></path>
+        <path class="hill-3" d="M0 336C240 296 430 304 650 332S980 360 1200 316V400H0Z"></path>
+      </svg>
+    </div>
+
+    <div class="popup-sheet">
+    <main class="popup-main">
       <!-- Temporary Site Pass Active Card -->
       <section id="sitePassCard" class="site-pass-card is-hidden" aria-label="Active Site Access" aria-live="polite">
         <div class="site-pass-header">
@@ -213,6 +229,9 @@
         </div>
       </section>
 
+      <!-- Optional tab limit: how many tabs are open -->
+      <p id="tabLimitNote" class="tab-limit-note is-hidden"></p>
+
       <!-- Status Notification Message -->
       <div id="statusMsg" class="status-msg" role="status" aria-live="polite"></div>
     </main>
@@ -220,6 +239,7 @@
     <footer class="popup-footer">
       <a id="linkDashboard" href="#" class="footer-link">Open dashboard</a>
     </footer>
+    </div>
   </div>
   <script type="module" src="popup.js"></script>
 </body>

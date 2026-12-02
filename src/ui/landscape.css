@@ -1,0 +1,132 @@
+/**
+ * The Horizon scene: a sky that cross-fades between morning and evening, a sun, and three
+ * hills. Pages put a .sky behind everything and a .scene where the picture should sit.
+ *
+ * The sun is driven from the page's root element:
+ *   data-phase="inhale|hold|exhale|rest|done"  the breathing pause (JS sets it)
+ *   data-mode="timer" with --t from 0 to 1     the timed pause: the sun crosses the sky
+ *   data-scene="dusk"                          a still evening (the block page)
+ */
+
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.sky-a,
+.sky-b {
+  position: absolute;
+  inset: 0;
+}
+
+.sky-a {
+  background: linear-gradient(in oklab, var(--sky-a-top), var(--sky-a-bottom));
+}
+
+/* Evening fades in over morning, so colors never blend through a muddy middle */
+.sky-b {
+  background: linear-gradient(in oklab, var(--sky-b-top), var(--sky-b-bottom));
+  opacity: 0;
+  transition: opacity 3s var(--ease);
+}
+
+html[data-phase="exhale"] .sky-b,
+html[data-phase="rest"] .sky-b,
+html[data-scene="dusk"] .sky-b {
+  opacity: 1;
+}
+
+html[data-mode="timer"] .sky-b {
+  opacity: var(--t, 0);
+  transition: opacity 0.3s linear;
+}
+
+.scene {
+  position: relative;
+  container-type: size;
+  min-height: 110px;
+  pointer-events: none;
+}
+
+.sun {
+  position: absolute;
+  left: 50%;
+  bottom: -6cqh;
+  width: clamp(64px, 28cqh, 120px);
+  aspect-ratio: 1;
+  border-radius: var(--radius-full);
+  background: var(--sun);
+  box-shadow:
+    0 0 0 clamp(8px, 3cqh, 16px) color-mix(in srgb, var(--sun) 30%, transparent),
+    0 0 90px 30px color-mix(in srgb, var(--sun) 38%, transparent);
+  translate: -50% 0;
+  transition: transform var(--breath) var(--ease);
+}
+
+/* Breathing in lifts the sun above the hills; breathing out lets it settle */
+html[data-phase="inhale"] .sun,
+html[data-phase="hold"] .sun,
+html[data-phase="done"] .sun {
+  transform: translateY(-58cqh);
+}
+
+html[data-phase="done"] .sun {
+  animation: sun-rest 9s var(--ease) infinite;
+}
+
+@keyframes sun-rest {
+  0%, 100% { scale: 1; }
+  50%      { scale: 1.05; }
+}
+
+/* A timed pause carries the sun across the sky: up from the left, down to the right */
+html[data-mode="timer"] .sun {
+  --arc: calc(1 - (2 * var(--t, 0) - 1) * (2 * var(--t, 0) - 1));
+  left: calc(14% + 72% * var(--t, 0));
+  transform: translateY(calc(-62cqh * var(--arc)));
+  transition: left 0.3s linear, transform 0.3s linear;
+}
+
+html[data-scene="dusk"] .sun {
+  transform: translateY(-34cqh);
+  transition: none;
+}
+
+.hills {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 64%;
+}
+
+.hill-1 { fill: var(--hill-1); }
+.hill-2 { fill: var(--hill-2); }
+.hill-3 { fill: var(--hill-3); }
+
+/* Reduced motion (system setting or Moment's own): a still scene with the sun up */
+@media (prefers-reduced-motion: reduce) {
+  .sun,
+  .sky-b {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  html:not([data-scene="dusk"]) .sun {
+    transform: translateY(-42cqh) !important;
+    left: 50% !important;
+  }
+}
+
+:root[data-reduced-motion="true"] .sun,
+:root[data-reduced-motion="true"] .sky-b {
+  transition: none !important;
+  animation: none !important;
+}
+
+:root[data-reduced-motion="true"]:not([data-scene="dusk"]) .sun {
+  transform: translateY(-42cqh) !important;
+  left: 50% !important;
+}

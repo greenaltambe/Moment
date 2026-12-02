@@ -1,39 +1,41 @@
+/**
+ * The pause page: a sky with a sun that rises as you breathe in, plain words above it,
+ * and the practical details on a sheet below. No card, no boxes in the sky.
+ */
+
 .is-hidden {
   display: none !important;
 }
 
 body {
-  display: flex;
-  align-items: center;
-  justify-content: center;
   min-height: 100dvh;
-  padding: var(--space-lg);
-  box-sizing: border-box;
+  text-align: center;
 }
 
-/* The card fits the window; its body scrolls while the actions stay put */
+/* The page fits the window. The middle scrolls; the choice stays where it is. */
 .intervention-card {
   display: flex;
   flex-direction: column;
-  width: 100%;
-  max-width: 480px;
-  height: calc(100dvh - 32px);
-  max-height: 920px;
+  height: 100dvh;
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-2xl);
-  background: var(--card-bg);
-  text-align: center;
+  animation: arrive 0.9s ease-out both;
+}
+
+@keyframes arrive {
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
 
 .brand-row {
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  justify-content: center;
+  align-self: center;
   gap: var(--space-sm);
-  padding: var(--space-lg) var(--space-xl);
-  border-bottom: 1px solid var(--border);
+  margin-top: var(--space-lg);
+  padding: 6px 16px 6px 8px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--sheet) 72%, transparent);
 }
 
 .brand-icon {
@@ -42,7 +44,8 @@ body {
 }
 
 .brand-title {
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .card-body {
@@ -50,302 +53,282 @@ body {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 var(--space-2xl);
   scrollbar-gutter: stable both-edges;
 }
 
+/* Words above, scene in the middle (it takes whatever height is left), sheet below */
 .first-view {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+  display: grid;
+  grid-template-rows: auto minmax(110px, 1fr) auto;
   min-height: 100%;
-  padding: var(--space-xl) 0;
-  box-sizing: border-box;
 }
 
-/* A collection's own message, shown first */
+/* ---------- Words over the sky ---------- */
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-xl) var(--space-lg) var(--space-md);
+}
+
 .opening-message-box {
-  margin-bottom: var(--space-lg);
-  padding: var(--space-md) var(--space-lg);
-  border-radius: var(--radius-lg);
-  background: var(--accent-light);
+  max-width: 560px;
   overflow-wrap: break-word;
   word-break: break-word;
 }
 
 .opening-message-text {
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.45;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-style: italic;
+  line-height: 1.4;
+  text-wrap: balance;
 }
 
 .headline {
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: 44px;
+  text-wrap: balance;
 }
 
 .subtitle {
-  max-width: 36ch;
-  margin: var(--space-sm) auto 0;
-  color: var(--text-muted);
+  max-width: 34ch;
+  margin-top: calc(-1 * var(--space-xs));
+  font-size: 18px;
+  text-wrap: balance;
 }
 
 .visit-note {
-  margin-top: var(--space-sm);
+  padding: 6px 16px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--sheet) 72%, transparent);
   font-size: 14px;
-  font-weight: 600;
+  text-wrap: balance;
 }
 
+/* The cue, the timer and the optional note share one spot */
 .intervention-surface {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-md);
-  padding: var(--space-xl) 0;
+  width: 100%;
 }
 
-.intervention-surface > * {
-  max-width: 100%;
-}
-
-/* ---------- Breathing: the orb grows to meet the outer circle ---------- */
-.breathe-container {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 220px;
-  height: 220px;
-}
-
-.breathe-container::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: 2px solid var(--border);
-  border-radius: var(--radius-full);
-}
-
-.breathe-circle {
-  width: 80px;
-  height: 80px;
-  flex-shrink: 0;
-  border-radius: var(--radius-full);
-  background: var(--accent);
-  box-shadow: 0 0 0 6px var(--accent-light);
-  transition: transform 4s cubic-bezier(0.45, 0, 0.25, 1);
-}
-
-.breathe-circle.inhale,
-.breathe-circle.hold {
-  transform: scale(2.4);
-}
-
-.breathe-circle.exhale,
-.breathe-circle.rest {
-  transform: scale(1);
+.intervention-surface:not(:has(> :not(.is-hidden))) {
+  display: none;
 }
 
 .breathe-phase-text {
-  min-height: 28px;
-  font-size: 19px;
-  font-weight: 600;
+  min-height: 40px;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-style: italic;
+  font-weight: 400;
 }
 
-/* ---------- Timer: a ring that empties ---------- */
 .timer-container {
-  position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  width: 220px;
-  height: 220px;
-}
-
-.timer-ring {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg);
-}
-
-.timer-ring circle {
-  fill: none;
-  stroke-width: 7;
-}
-
-.timer-progress-track {
-  stroke: var(--elevated-bg);
-}
-
-.timer-progress-bar {
-  stroke: var(--accent);
-  stroke-linecap: round;
-  stroke-dasharray: 100;
-  stroke-dashoffset: 0;
-  transition: stroke-dashoffset 0.25s linear;
+  gap: var(--space-sm);
 }
 
 .timer-display {
-  font-size: 52px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-display);
+  font-size: 64px;
+  font-weight: 400;
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.timer-progress-track {
+  width: 160px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+.timer-progress-bar {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--ink);
+  transition: width 0.25s linear;
 }
 
 .intention-box {
-  width: 100%;
+  width: min(480px, 100%);
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
+  box-sizing: border-box;
+  border-radius: var(--radius-lg);
+  background: var(--sheet);
   text-align: left;
 }
 
-.dest-label,
-.scope-legend {
+/* ---------- The ground and the sheet ---------- */
+/* Positioned, and above the scene: the sun sets behind the ground, never in front of the sheet.
+   The 1px overlap hides the hairline between the hills and the ground. */
+.ground {
+  position: relative;
+  z-index: 1;
+  margin-top: -1px;
+  background: var(--hill-3);
+}
+
+/* Two things only: where you were going, and which tabs it opens in */
+.sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-lg);
+  width: min(560px, 100%);
+  margin-inline: auto;
+  padding: var(--space-xl) var(--space-xl) var(--space-md);
+  box-sizing: border-box;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--sheet);
+  box-shadow: var(--shadow-sheet);
+}
+
+/* Labels the page still announces, but does not need to print */
+.destination-preview .dest-label,
+.scope-legend,
+.scope-desc {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.dest-label {
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
   padding: 0;
-  color: var(--text-muted);
-  font-size: 13.5px;
-  font-weight: 600;
+  color: var(--ink-soft);
+  font-size: 14px;
 }
 
 .destination-preview {
-  margin-bottom: var(--space-lg);
-  padding: var(--space-md) var(--space-lg);
-  border-radius: var(--radius-lg);
-  background: var(--elevated-bg);
-  text-align: left;
-}
-
-.destination-preview .dest-label {
-  margin-bottom: var(--space-2xs);
+  max-width: 100%;
+  line-height: 1.5;
 }
 
 .dest-value {
-  font-weight: 600;
-  line-height: 1.4;
+  color: var(--ink-soft);
+  font-size: 16px;
+  font-weight: 500;
   word-break: break-all;
 }
 
 .dest-value:focus-visible {
-  outline: 2px solid var(--focus-ring);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* ---------- Access scope ---------- */
+/* One line saying what the chosen side means. Its height is reserved so nothing shifts. */
+.scope-help {
+  min-height: 2.9em;
+  max-width: 34ch;
+  margin-top: calc(-1 * var(--space-sm));
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.45;
+  text-wrap: balance;
+  text-align: center;
+}
+
+/* ---------- Access scope: one centered switch ---------- */
 .unlock-scope-section {
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
-  text-align: left;
 }
 
 .scope-options {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
+  width: min(320px, 100%);
+  padding: var(--space-xs);
+  box-sizing: border-box;
+  border-radius: var(--radius-full);
+  background: var(--sheet-2);
 }
 
 .scope-card {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  min-height: var(--touch-target-min);
-  padding: var(--space-md);
-  border: 1px solid var(--input-border);
-  border-radius: var(--radius-lg);
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 var(--space-md);
+  border-radius: var(--radius-full);
   cursor: pointer;
   user-select: none;
-}
-
-.scope-card:hover {
-  background: var(--elevated-bg);
+  transition: background-color var(--transition-normal);
 }
 
 .scope-card.selected {
-  border-color: var(--accent);
-  background: var(--accent-light);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--sheet);
+  box-shadow: 0 1px 6px -2px rgba(40, 30, 20, 0.35), inset 0 0 0 1.5px var(--accent);
 }
 
 .scope-card:focus-within {
-  outline: 2px solid var(--focus-ring);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 .scope-card input[type="radio"] {
   position: absolute;
-  width: 0;
-  height: 0;
+  width: 1px;
+  height: 1px;
   margin: 0;
   opacity: 0;
 }
 
 .scope-radio-visual {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-  margin-top: 1px;
-  box-sizing: border-box;
-  border: 2px solid var(--input-border);
-  border-radius: var(--radius-full);
-  background: var(--card-bg);
-}
-
-.scope-card.selected .scope-radio-visual {
-  border: 5px solid var(--accent);
-}
-
-.scope-content {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2xs);
+  display: none;
 }
 
 .scope-name {
   font-size: 14px;
   font-weight: 600;
-  line-height: 1.3;
 }
 
-.scope-desc {
-  color: var(--text-muted);
-  font-size: 12.5px;
-  line-height: 1.35;
+/* ---------- Intent Pass (below the first screen, on purpose) ---------- */
+.intent-pass-section,
+.card-footer {
+  background: linear-gradient(var(--sheet), var(--sheet)) center / min(560px, 100%) 100% no-repeat, var(--hill-3);
 }
 
-.scope-card.selected .scope-desc {
-  color: var(--text-main);
-}
-
-/* ---------- Intent Pass ---------- */
 .intent-pass-section {
-  padding: var(--space-lg) 0 var(--space-xl);
-  border-top: 1px solid var(--border);
+  padding: var(--space-md) var(--space-xl) var(--space-xl);
+}
+
+.intent-pass-section > * {
+  width: min(560px - 48px, 100%);
+  margin-inline: auto;
 }
 
 .intent-pass-toggle {
   min-height: var(--touch-target-min);
-  padding: 8px 16px;
+  padding: 8px 20px;
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   background: transparent;
-  color: var(--accent);
+  color: var(--ink-soft);
   font-size: 14px;
-  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 
 .intent-pass-toggle:hover {
-  background: var(--accent-light);
-  color: var(--text-main);
-}
-
-.intent-pass-toggle:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  color: var(--ink);
 }
 
 .intent-pass-options {
@@ -355,7 +338,7 @@ body {
 
 .intent-pass-description {
   margin-bottom: var(--space-md);
-  color: var(--text-muted);
+  color: var(--ink-soft);
   font-size: 14px;
 }
 
@@ -371,86 +354,99 @@ body {
 .btn-intent-duration {
   flex: 1;
   min-height: var(--touch-target-min);
-  border: 1px solid var(--input-border);
-  border-radius: var(--radius-md);
-  background: var(--card-bg);
-  color: var(--text-main);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--accent-soft);
+  color: var(--ink);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .btn-intent-duration:hover:not(:disabled) {
-  background: var(--elevated-bg);
-}
-
-.btn-intent-duration:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 .btn-intent-duration:disabled {
-  border-color: var(--border);
-  background: var(--elevated-bg);
-  color: var(--text-muted);
+  background: var(--sheet-2);
+  color: var(--ink-soft);
   cursor: not-allowed;
 }
 
-/* ---------- Footer: leaving is the main action ---------- */
+/* ---------- The choice: leaving is the big button, going in is a quiet one ---------- */
 .card-footer {
   flex-shrink: 0;
-  padding: var(--space-lg) var(--space-2xl);
-  border-top: 1px solid var(--border);
+  padding: 0 var(--space-xl) var(--space-lg);
 }
 
 .actions {
   display: flex;
-  gap: var(--space-md);
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2xs);
+  width: min(560px - 48px, 100%);
+  margin-inline: auto;
 }
 
 .actions .btn {
-  flex: 1;
+  width: min(360px, 100%);
   min-height: 48px;
+  font-size: 16px;
+}
+
+.actions .btn-primary {
+  min-height: 54px;
+}
+
+.actions .btn-secondary,
+.actions .btn-secondary:disabled {
+  background: transparent;
+}
+
+.actions .btn-secondary:not(:disabled) {
+  color: var(--accent);
+}
+
+.actions .btn-secondary:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--ink);
 }
 
 .card-footer .status-msg {
-  margin-top: var(--space-md);
+  width: min(560px - 48px, 100%);
+  margin: var(--space-xs) auto 0;
 }
 
 .card-footer .status-msg:empty {
   display: none;
 }
 
-@media (max-height: 800px) {
-  .first-view {
-    padding: var(--space-lg) 0;
+/* ---------- Shorter windows: the picture gives way first ---------- */
+@media (max-height: 820px) {
+  .brand-row {
+    margin-top: var(--space-md);
   }
 
-  .intervention-surface {
-    padding: var(--space-lg) 0;
+  .hero {
+    gap: var(--space-sm);
+    padding-top: var(--space-md);
   }
 
-  .breathe-container,
-  .timer-container {
-    width: 176px;
-    height: 176px;
-  }
-
-  .breathe-circle {
-    width: 64px;
-    height: 64px;
+  .headline {
+    font-size: 36px;
   }
 
   .timer-display {
-    font-size: 42px;
+    font-size: 52px;
   }
 
-  .brand-row {
-    padding-block: var(--space-md);
+  .sheet {
+    gap: var(--space-md);
+    padding-top: var(--space-lg);
   }
 
-  .card-footer {
-    padding-block: var(--space-md);
+  .actions .btn-primary {
+    min-height: 48px;
   }
 }
 
@@ -460,50 +456,33 @@ body {
   }
 
   .headline {
-    font-size: 23px;
+    font-size: 30px;
+  }
+
+  .breathe-phase-text {
+    font-size: 24px;
   }
 }
 
-/* ---------- Mobile ---------- */
 @media (max-width: 480px) {
-  body {
-    padding: var(--space-sm);
+  .headline {
+    font-size: 34px;
   }
 
-  .intervention-card {
-    height: calc(100dvh - 16px);
-    border-radius: var(--radius-xl);
-  }
-
-  .card-body {
-    padding: 0 var(--space-sm);
-  }
-
+  .sheet,
+  .intent-pass-section,
   .card-footer {
     padding-inline: var(--space-lg);
   }
 
-  .headline {
-    font-size: 24px;
-  }
-
-  .scope-options {
-    grid-template-columns: 1fr;
+  .sheet {
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   }
 }
 
-/* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
     animation: none !important;
   }
-
-  .breathe-circle {
-    transform: none !important;
-  }
-}
-
-:root[data-reduced-motion="true"] .breathe-circle {
-  transform: none !important;
 }

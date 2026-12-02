@@ -9,7 +9,8 @@ import { OpeningMessageMode, MessageIntensity, WhenAccessExpires } from '../mode
 import { validateGlobPattern } from '../matching/glob.js';
 import { MomentExportPayload } from '../../shared/messages.js';
 import { CURRENT_SCHEMA_VERSION } from '../../storage/schema.js';
-import { sanitizeAccentId } from '../../shared/accent.js';
+import { readLegacyAppearance } from '../../shared/themes.js';
+import { sanitizeTabLimit } from '../tab-limit.js';
 import { validateDailyLimit } from '../usage/accounting.js';
 
 export interface ValidationResult<T = string> {
@@ -299,6 +300,11 @@ export function validateTargetPattern(
 /**
  * Formats minutes from midnight into 12-hour AM/PM format (e.g., 540 -> "9:00 AM", 1320 -> "10:00 PM").
  */
+export function formatMinuteToTime24h(minute: number): string {
+  const normalized = ((minute % 1440) + 1440) % 1440;
+  return `${String(Math.floor(normalized / 60)).padStart(2, '0')}:${String(normalized % 60).padStart(2, '0')}`;
+}
+
 export function formatMinuteToTime12h(minute: number): string {
   const normalized = ((minute % 1440) + 1440) % 1440;
   const hours24 = Math.floor(normalized / 60);
@@ -312,7 +318,10 @@ export function formatMinuteToTime12h(minute: number): string {
 /**
  * Converts a ScheduleConfig into human-readable natural language.
  */
-export function formatScheduleNaturalLanguage(schedule: ScheduleConfig | undefined | null): string {
+export function formatScheduleNaturalLanguage(
+  schedule: ScheduleConfig | undefined | null,
+  timeFormat: '12h' | '24h' = '12h'
+): string {
   if (!schedule || !schedule.enabled || !schedule.intervals || schedule.intervals.length === 0) {
     return 'Always active (24/7)';
   }
@@ -345,8 +354,9 @@ export function formatScheduleNaturalLanguage(schedule: ScheduleConfig | undefin
       daysSummary = sortedDays.map((d) => dayNames[d]).join(', ');
     }
 
-    const startTime = formatMinuteToTime12h(startMinute);
-    const endTime = formatMinuteToTime12h(endMinute);
+    const format = timeFormat === '24h' ? formatMinuteToTime24h : formatMinuteToTime12h;
+    const startTime = format(startMinute);
+    const endTime = format(endMinute);
 
     if (startMinute === endMinute) {
       parts.push(`${daysSummary} (all day)`);
@@ -514,7 +524,7 @@ export function validateImportPayload(
     sanitizedCollections[colId] = {
       id: colId,
       name: col.name.trim() || 'Imported Collection',
-      color: typeof col.color === 'string' ? col.color : '#2e7d32',
+      color: typeof col.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(col.color) ? col.color : '#2e7d32',
       icon: typeof col.icon === 'string' ? col.icon : 'shield',
       enabled: col.enabled !== false,
       createdAt: typeof col.createdAt === 'number' ? col.createdAt : Date.now(),
@@ -530,16 +540,16 @@ export function validateImportPayload(
     };
   }
 
+  // Backups made before themes existed carry "sepia" and accent colors; convert them
+  const appearance = readLegacyAppearance(payload.settings ?? {});
   const sanitizedSettings = {
-    theme: ['system', 'light', 'dark', 'sepia'].includes(payload.settings?.theme)
-      ? payload.settings.theme
-      : 'system',
-    accentLight: sanitizeAccentId(payload.settings?.accentLight),
-    accentDark: sanitizeAccentId(payload.settings?.accentDark),
+    theme: appearance.theme,
+    palette: appearance.palette,
     timeFormat: ['12h', '24h'].includes(payload.settings?.timeFormat)
       ? payload.settings.timeFormat
       : '24h',
     reducedMotion: Boolean(payload.settings?.reducedMotion),
+    tabLimit: sanitizeTabLimit(payload.settings?.tabLimit),
     allowPrivateBrowsing: Boolean(payload.settings?.allowPrivateBrowsing),
     temporaryUnlockScope: ['THIS_TAB_ONLY', 'ALL_TABS_UNTIL_EXPIRATION'].includes(payload.settings?.temporaryUnlockScope)
       ? payload.settings.temporaryUnlockScope

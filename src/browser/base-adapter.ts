@@ -3,7 +3,7 @@
  * Implements common WebExtensions APIs available across Chrome and Firefox.
  */
 
-import { BrowserAdapter, NavigationEvent, TabInfo } from './adapter.js';
+import { BrowserAdapter, NavigationEvent, NewTabInfo, TabInfo } from './adapter.js';
 import { BrowserCapabilities } from './capabilities.js';
 import '../shared/types.js';
 
@@ -199,6 +199,22 @@ export abstract class BaseBrowserAdapter implements BrowserAdapter {
     const handler = (tabId: number) => listener(tabId);
     this.api.tabs.onRemoved.addListener(handler);
     return () => this.api.tabs.onRemoved.removeListener(handler);
+  }
+
+  onTabCreated(listener: (tab: NewTabInfo) => void): () => void {
+    if (!this.api?.tabs?.onCreated) return () => {};
+    const handler = (tab: any) => {
+      if (typeof tab?.id !== 'number') return;
+      listener({ id: tab.id, url: tab.url, pendingUrl: tab.pendingUrl, discarded: Boolean(tab.discarded) });
+    };
+    this.api.tabs.onCreated.addListener(handler);
+    return () => this.api.tabs.onCreated.removeListener(handler);
+  }
+
+  onBrowserStartup(listener: () => void): () => void {
+    if (!this.api?.runtime?.onStartup) return () => {};
+    this.api.runtime.onStartup.addListener(listener);
+    return () => this.api.runtime.onStartup.removeListener(listener);
   }
 
   onWindowFocusChanged(listener: (windowId: number) => void): () => void {

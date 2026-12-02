@@ -1,16 +1,16 @@
 /**
- * Moment: Shared Components
- * Loaded after theme.css and before each page's stylesheet. Flat surfaces, hairline
- * dividers and one filled button per view. Every color comes from a theme token.
+ * Moment: shared base and components.
+ * Loaded after theme.css and before each page's own stylesheet. Warm paper, soft sheets,
+ * quiet color, round controls and one filled button per view.
  */
 
 body {
   margin: 0;
-  background: var(--bg-main);
-  color: var(--text-main);
-  font-family: var(--font);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-text);
   font-size: 15px;
-  line-height: 1.5;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
@@ -19,15 +19,17 @@ h1, h2, h3, h4, p {
   margin: 0;
 }
 
-h1, h2, h3, h4 {
-  line-height: 1.25;
+h1, h2, h3 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
 }
 
 button, input, select, textarea {
   font-family: inherit;
 }
 
-/* ---------- Brand ---------- */
 .brand-icon {
   width: 28px;
   height: 28px;
@@ -42,23 +44,27 @@ button, input, select, textarea {
   justify-content: center;
   gap: var(--space-sm);
   min-height: var(--touch-target-min);
-  padding: 8px 18px;
+  padding: 8px 22px;
   box-sizing: border-box;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border: 0;
+  border-radius: var(--radius-full);
   background: transparent;
-  color: var(--text-main);
+  color: var(--ink);
   font-size: 15px;
   font-weight: 600;
   line-height: 1.25;
   text-align: center;
   cursor: pointer;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+  transition: background-color var(--transition-normal), transform var(--transition-normal);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .btn-sm {
   min-height: 36px;
-  padding: 6px 12px;
+  padding: 6px 16px;
   font-size: 13.5px;
 }
 
@@ -72,39 +78,34 @@ button, input, select, textarea {
 }
 
 .btn-secondary {
-  background: var(--card-bg);
-  border-color: var(--input-border);
+  background: var(--sheet-2);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: var(--elevated-bg);
+  background: var(--accent-soft);
 }
 
 .btn-ghost {
-  color: var(--text-muted);
+  color: var(--ink-soft);
 }
 
 .btn-ghost:hover:not(:disabled) {
-  background: var(--elevated-bg);
-  color: var(--text-main);
+  background: var(--sheet-2);
+  color: var(--ink);
 }
 
 .btn-outline-danger {
-  border-color: var(--danger);
+  background: var(--danger-soft);
   color: var(--danger);
 }
 
 .btn-outline-danger:hover:not(:disabled) {
-  background: var(--danger-light);
+  box-shadow: inset 0 0 0 2px var(--danger);
 }
 
 .btn-danger {
   background: var(--danger);
-  color: var(--on-danger);
-}
-
-.btn-danger:hover:not(:disabled) {
-  background: var(--danger-hover);
+  color: #ffffff;
 }
 
 .btn.text-danger {
@@ -112,14 +113,13 @@ button, input, select, textarea {
 }
 
 .btn.text-danger:hover:not(:disabled) {
-  background: var(--danger-light);
+  background: var(--danger-soft);
 }
 
-/* A disabled button reads as unavailable by shape and color, not by fading into the page */
+/* Unavailable reads as a quieter shape and color, not as a faded copy of the real button */
 .btn:disabled {
-  background: var(--elevated-bg);
-  border-color: var(--border);
-  color: var(--text-muted);
+  background: var(--sheet-2);
+  color: var(--ink-soft);
   cursor: not-allowed;
 }
 
@@ -130,14 +130,14 @@ button, input, select, textarea {
 .extension-input {
   width: 100%;
   min-height: var(--touch-target-min);
-  padding: 10px 12px;
+  padding: 10px 14px;
   box-sizing: border-box;
-  border: 1px solid var(--input-border);
+  border: 1px solid var(--field-line);
   border-radius: var(--radius-md);
-  background: var(--input-bg);
-  color: var(--text-main);
+  background-color: var(--sheet);
+  color: var(--ink);
   font-size: 15px;
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
 textarea.form-input,
@@ -149,28 +149,28 @@ textarea.form-input,
 .form-input::placeholder,
 .intention-input::placeholder,
 .extension-input::placeholder {
-  color: var(--text-muted);
+  color: var(--ink-soft);
 }
 
 .form-input:focus-visible,
 .form-select:focus-visible,
 .intention-input:focus-visible,
 .extension-input:focus-visible {
-  outline: 2px solid var(--focus-ring);
+  outline: 2px solid var(--accent);
   outline-offset: 0;
   border-color: var(--accent);
 }
 
-/* Select chevron drawn with gradients: the extension CSP blocks data: images */
+/* The select's arrow is drawn with gradients: the extension CSP blocks data: images */
 .form-select {
   appearance: none;
   -webkit-appearance: none;
-  padding-right: 40px;
+  padding-right: 42px;
   cursor: pointer;
   background-image:
-    linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
-    linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
-  background-position: calc(100% - 20px) 52%, calc(100% - 14px) 52%;
+    linear-gradient(45deg, transparent 50%, var(--ink-soft) 50%),
+    linear-gradient(135deg, var(--ink-soft) 50%, transparent 50%);
+  background-position: calc(100% - 21px) 52%, calc(100% - 15px) 52%;
   background-size: 6px 6px, 6px 6px;
   background-repeat: no-repeat;
 }
@@ -183,9 +183,9 @@ textarea.form-input,
 
 .field-hint {
   display: block;
-  color: var(--text-muted);
+  color: var(--ink-soft);
   font-size: 13px;
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
 .field-error {
@@ -199,11 +199,11 @@ textarea.form-input,
   display: none;
 }
 
-/* ---------- Radios, checkboxes, switch ---------- */
+/* ---------- Choices: radio rows and switches ---------- */
 .radio-group {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-sm);
 }
 
 .radio-option,
@@ -211,29 +211,27 @@ textarea.form-input,
   display: flex;
   align-items: center;
   gap: var(--space-md);
-  min-height: var(--touch-target-min);
-  padding: 6px 12px;
+  min-height: 48px;
+  padding: 8px 16px;
   box-sizing: border-box;
-  border: 1px solid transparent;
   border-radius: var(--radius-md);
   cursor: pointer;
   user-select: none;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+  transition: background-color var(--transition-normal);
 }
 
 .radio-option:hover,
 .checkbox-option:hover {
-  background: var(--elevated-bg);
+  background: var(--sheet-2);
 }
 
 .radio-option:has(input:checked) {
-  background: var(--accent-light);
-  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .radio-option:has(input:focus-visible),
 .checkbox-option:has(input:focus-visible) {
-  outline: 2px solid var(--focus-ring);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -245,17 +243,17 @@ textarea.form-input,
 
 .option-title {
   font-weight: 600;
-  line-height: 1.35;
-}
-
-.option-desc {
-  color: var(--text-muted);
-  font-size: 13px;
   line-height: 1.4;
 }
 
+.option-desc {
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 .radio-option:has(input:checked) .option-desc {
-  color: var(--text-main);
+  color: var(--ink);
 }
 
 .radio-option input[type="radio"],
@@ -264,28 +262,43 @@ textarea.form-input,
   appearance: none;
   -webkit-appearance: none;
   flex-shrink: 0;
-  display: inline-grid;
-  place-content: center;
-  width: 20px;
-  height: 20px;
   margin: 0;
   box-sizing: border-box;
-  border: 2px solid var(--input-border);
-  background: var(--card-bg);
+  border: 2px solid var(--field-line);
+  border-radius: var(--radius-full);
+  background: var(--sheet);
   cursor: pointer;
+  transition: background-color var(--transition-fast);
 }
 
 .radio-option input[type="radio"] {
-  border-radius: var(--radius-full);
+  width: 20px;
+  height: 20px;
 }
 
 .radio-option input[type="radio"]:checked {
   border: 6px solid var(--accent);
 }
 
+/* On/off choices are switches */
 .checkbox-option input[type="checkbox"],
 .focus-collection-item input[type="checkbox"] {
-  border-radius: 5px;
+  display: inline-grid;
+  align-content: center;
+  justify-content: start;
+  width: 44px;
+  height: 26px;
+  padding-left: 3px;
+}
+
+.checkbox-option input[type="checkbox"]::after,
+.focus-collection-item input[type="checkbox"]::after {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-full);
+  background: var(--field-line);
+  transition: transform var(--transition-normal), background-color var(--transition-fast);
 }
 
 .checkbox-option input[type="checkbox"]:checked,
@@ -296,19 +309,14 @@ textarea.form-input,
 
 .checkbox-option input[type="checkbox"]:checked::after,
 .focus-collection-item input[type="checkbox"]:checked::after {
-  content: "";
-  width: 4px;
-  height: 9px;
-  border: solid var(--on-accent);
-  border-width: 0 2.5px 2.5px 0;
-  transform: translateY(-1px) rotate(45deg);
+  background: var(--on-accent);
+  transform: translateX(18px);
 }
 
 /* ---------- Status text ---------- */
 .status-msg {
-  color: var(--text-muted);
-  font-size: 13.5px;
-  font-weight: 500;
+  color: var(--ink-soft);
+  font-size: 14px;
   text-align: center;
 }
 
@@ -323,15 +331,15 @@ textarea.form-input,
 /* ---------- Scrollbars & selection ---------- */
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--input-border) transparent;
+  scrollbar-color: var(--field-line) transparent;
 }
 
 ::selection {
-  background: var(--accent-light);
-  color: var(--text-main);
+  background: var(--accent-soft);
+  color: var(--ink);
 }
 
-/* ---------- Motion preference set inside Moment ---------- */
+/* ---------- Motion switched off inside Moment's own settings ---------- */
 :root[data-reduced-motion="true"] *,
 :root[data-reduced-motion="true"] *::before,
 :root[data-reduced-motion="true"] *::after {

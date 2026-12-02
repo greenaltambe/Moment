@@ -1,24 +1,20 @@
 /**
- * Moment Design System — Theme Engine & Runtime Synchronizer
- * Handles pure theme resolution, DOM application, OS preference tracking,
- * and cross-surface storage synchronization.
+ * Moment Design System: theme runtime.
+ * Chooses which of the hand-tuned themes in theme.css is showing, follows the operating
+ * system's light/dark preference, and keeps every open Moment page in step.
+ *
+ * No colors are computed here: this only sets the data-palette and data-effective-theme
+ * attributes that theme.css reacts to.
  */
 
-import {
-  AccentId,
-  PALETTE_PROPS,
-  computePalette,
-  getAccentHex,
-  sanitizeAccentId,
-  DEFAULT_ACCENT_ID,
-} from '../shared/accent.js';
+import { DEFAULT_PALETTE_ID, PaletteId, ThemeSetting, readLegacyAppearance, sanitizePaletteId } from '../shared/themes.js';
 
 declare const chrome: any;
 
-export type ThemeSetting = 'system' | 'light' | 'dark' | 'sepia';
-export type EffectiveTheme = 'light' | 'dark' | 'sepia';
+export type { ThemeSetting };
+export type EffectiveTheme = 'light' | 'dark';
 
-export const VALID_THEMES: readonly ThemeSetting[] = ['system', 'light', 'dark', 'sepia'];
+export const VALID_THEMES: readonly ThemeSetting[] = ['system', 'light', 'dark'];
 
 /**
  * Type-guard validating whether a value is a recognized ThemeSetting.
@@ -28,15 +24,9 @@ export function isValidThemeSetting(value: unknown): value is ThemeSetting {
 }
 
 /**
- * Pure domain function resolving the effective visual theme from the user's
- * configured appearance setting and the operating system's prefers-color-scheme.
- *
- * Invariants:
- * - 'light' always resolves to 'light'
- * - 'dark' always resolves to 'dark'
- * - 'sepia' always resolves to 'sepia'
- * - 'system' follows systemPrefersDark ('dark' if true, 'light' if false)
- * - null/undefined/invalid safely falls back to 'system'
+ * Pure function resolving the visual theme from the user's setting and the operating system.
+ * "system" follows the system. The retired "sepia" setting counts as light; anything else
+ * unrecognized follows the system.
  */
 export function resolveEffectiveTheme(
   setting: ThemeSetting | string | null | undefined,
@@ -44,11 +34,10 @@ export function resolveEffectiveTheme(
 ): EffectiveTheme {
   switch (setting) {
     case 'light':
+    case 'sepia':
       return 'light';
     case 'dark':
       return 'dark';
-    case 'sepia':
-      return 'sepia';
     case 'system':
     default:
       return systemPrefersDark ? 'dark' : 'light';
@@ -66,31 +55,34 @@ export function getSystemPrefersDark(): boolean {
 }
 
 let activeSetting: ThemeSetting = 'system';
-let activeAccents: { light: AccentId; dark: AccentId } = { light: DEFAULT_ACCENT_ID, dark: DEFAULT_ACCENT_ID };
+let activePalette: PaletteId = DEFAULT_PALETTE_ID;
 
-/**
- * Remembers the per-appearance color choices (applied on the next applyTheme).
- */
-export function setAccentPreferences(light: unknown, dark: unknown): void {
-  activeAccents = { light: sanitizeAccentId(light), dark: sanitizeAccentId(dark) };
+/** Remembers the chosen theme (applied on the next applyTheme). */
+export function setPalette(id: unknown): void {
+  activePalette = sanitizePaletteId(id);
 }
 
 /**
- * Applies the chosen color's whole palette for the effective appearance as CSS custom properties.
- * The default color and the sepia palette use the stylesheet tokens as-is.
+ * Applies the given appearance to the element (defaults to document.documentElement).
+ * Sets data-theme (the setting), data-effective-theme (light or dark) and data-palette.
  */
-export function applyAccent(el: HTMLElement | null | undefined, effective: EffectiveTheme): void {
-  const style = (el as any)?.style;
-  if (!style || typeof style.setProperty !== 'function') return;
+export function applyTheme(
+  setting: ThemeSetting | string | null | undefined,
+  rootEl?: HTMLElement | null
+): EffectiveTheme {
+  const targetEl = rootEl || (typeof document !== 'undefined' ? document.documentElement : null);
+  const normalizedSetting: ThemeSetting = readLegacyAppearance({ theme: setting }).theme;
+  activeSetting = normalizedSetting;
 
-  const id = effective === 'dark' ? activeAccents.dark : effective === 'light' ? activeAccents.light : DEFAULT_ACCENT_ID;
-  if (id === DEFAULT_ACCENT_ID || effective === 'sepia') {
-    for (const p of PALETTE_PROPS) style.removeProperty(p);
-    return;
+  const effective = resolveEffectiveTheme(normalizedSetting, getSystemPrefersDark());
+
+  if (targetEl) {
+    targetEl.setAttribute('data-theme', normalizedSetting);
+    targetEl.setAttribute('data-effective-theme', effective);
+    targetEl.setAttribute('data-palette', activePalette);
   }
 
-  const palette = computePalette(getAccentHex(id), effective);
-  for (const p of PALETTE_PROPS) style.setProperty(p, palette[p]);
+  return effective;
 }
 
 /**
@@ -107,16 +99,13 @@ export function applyReducedMotion(reduced: unknown, rootEl?: HTMLElement | null
   }
 }
 
-// The last saved appearance, so a page can paint in the right colors before the background replies
+// The last saved appearance, so a page can paint in the right theme before the background replies
 const APPEARANCE_CACHE_KEY = 'momentAppearance';
 
 function rememberAppearance(settings: any): void {
   try {
-    const { theme, accentLight, accentDark, reducedMotion } = settings;
-    localStorage.setItem(
-      APPEARANCE_CACHE_KEY,
-      JSON.stringify({ theme, accentLight, accentDark, reducedMotion })
-    );
+    const { theme, palette, reducedMotion } = settings;
+    localStorage.setItem(APPEARANCE_CACHE_KEY, JSON.stringify({ theme, palette, reducedMotion }));
   } catch {
     // Storage can be unavailable; the page then waits for the background as before
   }
@@ -126,7 +115,7 @@ function recallAppearance(): void {
   try {
     const saved = JSON.parse(localStorage.getItem(APPEARANCE_CACHE_KEY) || 'null');
     if (!saved) return;
-    setAccentPreferences(saved.accentLight, saved.accentDark);
+    setPalette(saved.palette);
     applyReducedMotion(saved.reducedMotion);
     if (isValidThemeSetting(saved.theme)) activeSetting = saved.theme;
   } catch {
@@ -135,41 +124,11 @@ function recallAppearance(): void {
 }
 
 /**
- * Applies the given theme setting to the DOM element (defaults to document.documentElement).
- * Sets:
- * - `data-theme`: the configured setting ('system', 'light', 'dark', 'sepia')
- * - `data-effective-theme`: the resolved palette ('light', 'dark', 'sepia')
- */
-export function applyTheme(
-  setting: ThemeSetting | string | null | undefined,
-  rootEl?: HTMLElement | null
-): EffectiveTheme {
-  const targetEl = rootEl || (typeof document !== 'undefined' ? document.documentElement : null);
-  const normalizedSetting: ThemeSetting = isValidThemeSetting(setting) ? setting : 'system';
-  activeSetting = normalizedSetting;
-
-  const systemDark = getSystemPrefersDark();
-  const effective = resolveEffectiveTheme(normalizedSetting, systemDark);
-
-  if (targetEl) {
-    if (normalizedSetting === 'system') {
-      targetEl.setAttribute('data-theme', 'system');
-    } else {
-      targetEl.setAttribute('data-theme', normalizedSetting);
-    }
-    targetEl.setAttribute('data-effective-theme', effective);
-    applyAccent(targetEl, effective);
-  }
-
-  return effective;
-}
-
-/**
  * Initializes theme management on the current page:
  * 1. Immediately applies the last saved appearance (or the system preference) as a baseline.
  * 2. Fetches saved user settings asynchronously and applies them.
  * 3. Registers listeners for OS preference shifts (prefers-color-scheme).
- * 4. Registers listeners for runtime storage changes (cross-tab theme synchronization).
+ * 4. Registers listeners for runtime storage changes (cross-tab synchronization).
  *
  * @returns Teardown function to deregister listeners.
  */
@@ -187,7 +146,7 @@ export function initTheme(
       if (res?.success && res.data?.theme) {
         rememberAppearance(res.data);
         applyReducedMotion(res.data.reducedMotion);
-        setAccentPreferences(res.data.accentLight, res.data.accentDark);
+        setPalette(res.data.palette);
         const effective = applyTheme(res.data.theme);
         if (onThemeChange) onThemeChange(effective, res.data.theme);
       }
@@ -215,7 +174,7 @@ export function initTheme(
       const newSettings = changes.moment_state.newValue.settings;
       rememberAppearance(newSettings);
       applyReducedMotion(newSettings.reducedMotion);
-      setAccentPreferences(newSettings.accentLight, newSettings.accentDark);
+      setPalette(newSettings.palette);
       const newTheme = newSettings.theme;
       const effective = applyTheme(newTheme);
       if (onThemeChange) onThemeChange(effective, newTheme);

@@ -15,6 +15,14 @@ export interface TabInfo {
   readonly windowId: number;
 }
 
+/** A tab that has just been opened. */
+export interface NewTabInfo {
+  readonly id: number;
+  readonly url?: string;
+  readonly pendingUrl?: string;
+  readonly discarded: boolean;
+}
+
 export interface NavigationEvent {
   readonly tabId: number;
   readonly url: string;
@@ -37,6 +45,9 @@ export interface BrowserAdapter {
   onHistoryStateUpdated(listener: (nav: NavigationEvent) => void): () => void;
   onTabActivated(listener: (activeInfo: { tabId: number; windowId: number }) => void): () => void;
   onTabRemoved(listener: (tabId: number) => void): () => void;
+  onTabCreated(listener: (tab: NewTabInfo) => void): () => void;
+  /** Fires once when the browser itself starts (not when the extension merely wakes up). */
+  onBrowserStartup(listener: () => void): () => void;
   onWindowFocusChanged(listener: (windowId: number) => void): () => void;
   createAlarm(name: string, alarmInfo: { when?: number; periodInMinutes?: number }): void;
   clearAlarm(name: string): Promise<void>;

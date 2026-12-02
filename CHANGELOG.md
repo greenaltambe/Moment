@@ -6,23 +6,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
-## [Unreleased]
-
-### Changed
-- Redesigned every screen: flat surfaces, clearer labels, one main button per view, and collections described in plain sentences instead of badges.
-- The chosen color now sets backgrounds, borders, text and buttons together, with readable contrast for every preset. Calm Sepia has a matching warm brown.
-- On the pause page, "Turn back" is now the highlighted button, the timer is a ring, and "Need access right now?" always sits below the first screen.
-- Settings keeps the Save button in view and shows when there are unsaved changes.
-- Simpler app icon. The extension name uses a colon instead of a dash.
+## [1.4.0] - 2026-12-02
 
 ### Added
+- **Optional tab limit.** Settings has a new, off-by-default card: set the most tabs that may be open (2 to 50, across all windows). A new tab over the limit closes, and the toolbar icon shows "max" for a few seconds. The popup shows "N of M tabs open" while a limit is on. Moment's own pages are never closed, restored tabs at startup are left alone, and tabs opened in a quick burst are not enforced. It uses the existing `tabs` permission and stores only the number.
 - Optional per-collection setting that makes the pause longer on each visit today: the wait doubles each time, up to 5 minutes, and resets at midnight. Off by default. Intent Passes on these collections also require the full pause.
 - Timed and breathing pauses now only count down while the pause page is on screen. A breath that is interrupted starts again.
 
+### Changed
+- **New "Horizon" design on every screen.** A sky and hills scene; on the pause page the sun rises as you breathe in and sets as you breathe out, and a timed pause carries the sun across the sky. Details sit on a soft sheet below, with plainer, warmer wording and bold serif headlines (Fraunces and Figtree, bundled).
+- **Six themes replace Sepia and the accent-color picker:** Meadow, Dusk, Ember, Tide, Sand and Blossom, each in light and dark. Existing settings are converted automatically (Sepia becomes light + Sand; an old accent color maps to the nearest theme), and old backups still import. This is a one-way change: export a backup first if you may want to go back.
+- "Turn back" is now the highlighted button on the pause page, and "Continue" is quiet. "Need access right now?" stays below the first screen.
+- The pause page explains "Just this tab" and "All tabs" in one line that changes with your choice.
+- The popup is rebuilt in the same style with one fixed height, so opening Add site or Focus no longer resizes it.
+- Settings save automatically; the Save button is gone.
+- Simpler, sharper app icon (with a 64px size added for the extensions list). The extension name uses a colon instead of a dash.
+
 ### Fixed
-- A pause page that had expired, or had been duplicated or restored into another tab, still ran its timer and then failed with an error. It now starts a new pause.
+- The time-format setting (12-hour / 24-hour) had no effect; schedule text now follows it.
+- A collection with a marker color outside the five presets could show a blank marker; colors are now drawn from stored data and checked on import.
+- The popup scrolled its content up every time a form opened (a keyboard helper meant for touch screens ran on desktop too).
+- On the pause page, the sun could show in front of the details sheet, and the subtitle could be overwritten by a second message.
+- "Continue" stayed disabled with no hint when a note was required; it now says why.
 - "Reduce motion" in Settings had no effect on the pause and block pages.
-- The breathing orb appeared already enlarged on the first inhale instead of growing.
+- A pause page that had expired, or had been duplicated or restored into another tab, still ran its timer and then failed with an error. It now starts a new pause.
 - "Go Back" on the block page could reload the blocked site and block it again. "Turn Back" on the pause page opened a blank page. Both now return to the last allowed page in the tab, or open a new tab page if there is none.
 - The browser or Android back button could keep landing on the pause screen when earlier pages in the tab had since become blocked. Going back onto one of them now returns to the last allowed page.
 

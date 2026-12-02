@@ -8,9 +8,15 @@
   <link rel="icon" type="image/png" sizes="16x16" href="../../icons/icon-16.png">
   <link rel="stylesheet" href="../theme.css">
   <link rel="stylesheet" href="../ui.css">
+  <link rel="stylesheet" href="../landscape.css">
   <link rel="stylesheet" href="intervene.css">
 </head>
 <body>
+  <div class="sky" aria-hidden="true">
+    <div class="sky-a"></div>
+    <div class="sky-b"></div>
+  </div>
+
   <main class="intervention-card" role="region" aria-label="Moment Pause">
     <header class="brand-row">
       <img src="../../icons/icon-48.png" alt="" class="brand-icon" width="22" height="22" aria-hidden="true">
@@ -20,70 +26,80 @@
     <div class="card-body">
     <!-- Everything needed to decide fills the first view; the Intent Pass sits below it -->
     <div class="first-view">
-    <!-- Dedicated Behavioral Opening Message Layer -->
-    <div id="openingMessageBox" class="opening-message-box is-hidden" role="note" aria-label="Pause message">
-      <p id="openingMessageText" class="opening-message-text"></p>
-    </div>
 
-    <h1 id="interventionHeadline" class="headline">Take a breath...</h1>
-    <p id="interventionSubtitle" class="subtitle">Creating a moment between impulse and action.</p>
-    <p id="visitNote" class="visit-note is-hidden" role="status"></p>
+      <div class="hero">
+        <div id="openingMessageBox" class="opening-message-box is-hidden" role="note" aria-label="Pause message">
+          <p id="openingMessageText" class="opening-message-text"></p>
+        </div>
 
-    <!-- Dynamic Intervention Surface Area -->
-    <div id="interventionArea" class="intervention-surface">
-      <!-- Breathing Visual / Pacer -->
-      <div id="breathePacer" class="breathe-container is-hidden" aria-hidden="true">
-        <div id="breatheCircle" class="breathe-circle"></div>
+        <h1 id="interventionHeadline" class="headline">Take a breath</h1>
+        <p id="interventionSubtitle" class="subtitle">A moment between the urge and the click.</p>
+        <p id="visitNote" class="visit-note is-hidden" role="status"></p>
+
+        <!-- The cue, the timer and the optional note share this spot -->
+        <div id="interventionArea" class="intervention-surface">
+          <div id="breathePhaseText" class="breathe-phase-text is-hidden" role="status" aria-live="polite">
+            Breathe in
+          </div>
+
+          <div id="timerContainer" class="timer-container is-hidden">
+            <div id="timerDisplay" class="timer-display" role="status" aria-live="polite">5s</div>
+            <div class="timer-progress-track">
+              <div id="timerProgressBar" class="timer-progress-bar"></div>
+            </div>
+          </div>
+
+          <div id="intentionBox" class="intention-box is-hidden">
+            <label for="intentionText" class="dest-label">What are you here to do?</label>
+            <textarea id="intentionText" class="intention-input" placeholder="e.g. Look up one answer" rows="2"></textarea>
+          </div>
+        </div>
       </div>
-      <div id="breathePhaseText" class="breathe-phase-text is-hidden" role="status" aria-live="polite">
-        Breathe in...
-      </div>
 
-      <!-- Timer Display -->
-      <div id="timerContainer" class="timer-container is-hidden">
-        <svg class="timer-ring" viewBox="0 0 120 120" aria-hidden="true">
-          <circle class="timer-progress-track" cx="60" cy="60" r="54"></circle>
-          <circle id="timerProgressBar" class="timer-progress-bar" cx="60" cy="60" r="54" pathLength="100"></circle>
+      <!-- The picture: the sun rises and sets with the breath -->
+      <div class="scene" aria-hidden="true">
+        <div class="sun"></div>
+        <svg class="hills" viewBox="0 0 1200 400" preserveAspectRatio="none" focusable="false">
+          <path class="hill-1" d="M0 190C180 120 360 110 560 160S900 230 1200 140V400H0Z"></path>
+          <path class="hill-2" d="M0 270C200 210 380 210 580 252S900 310 1200 232V400H0Z"></path>
+          <path class="hill-3" d="M0 336C240 296 430 304 650 332S980 360 1200 316V400H0Z"></path>
         </svg>
-        <div id="timerDisplay" class="timer-display" role="status" aria-live="polite">5s</div>
       </div>
 
-      <!-- Intention Text Input (Conditional) -->
-      <div id="intentionBox" class="intention-box is-hidden">
-        <label for="intentionText" class="dest-label">What are you here to do?</label>
-        <textarea id="intentionText" class="intention-input" placeholder="e.g. Look up one answer" rows="2"></textarea>
-      </div>
-    </div>
-
-    <!-- Destination Preview -->
-    <div class="destination-preview">
-      <span class="dest-label">You were heading to</span>
-      <div id="destUrl" class="dest-value" tabindex="0">Loading destination...</div>
-    </div>
-
-    <!-- Access Scope Selector -->
-    <fieldset class="unlock-scope-section">
-      <legend class="scope-legend">If you continue, open it in</legend>
-      <div class="scope-options" role="radiogroup" aria-label="Access scope">
-        <label class="scope-card selected" id="scopeCardThisTab" for="scopeThisTab">
-          <input type="radio" name="unlockScope" id="scopeThisTab" value="THIS_TAB_ONLY" checked>
-          <span class="scope-radio-visual" aria-hidden="true"></span>
-          <div class="scope-content">
-            <span class="scope-name">This tab only</span>
-            <span class="scope-desc">Other tabs stay paused.</span>
+      <div class="ground">
+        <div class="sheet">
+          <!-- Destination Preview -->
+          <div class="destination-preview">
+            <span class="dest-label">You were heading to</span>
+            <div id="destUrl" class="dest-value" tabindex="0">Loading destination...</div>
           </div>
-        </label>
 
-        <label class="scope-card" id="scopeCardAllTabs" for="scopeAllTabs">
-          <input type="radio" name="unlockScope" id="scopeAllTabs" value="ALL_TABS_UNTIL_EXPIRATION">
-          <span class="scope-radio-visual" aria-hidden="true"></span>
-          <div class="scope-content">
-            <span class="scope-name">All tabs for now</span>
-            <span class="scope-desc">Every tab, until the access time ends.</span>
-          </div>
-        </label>
+          <!-- Access Scope Selector -->
+          <fieldset class="unlock-scope-section">
+            <legend class="scope-legend">If you go in, open it in</legend>
+            <div class="scope-options" role="radiogroup" aria-label="Access scope">
+              <label class="scope-card selected" id="scopeCardThisTab" for="scopeThisTab">
+                <input type="radio" name="unlockScope" id="scopeThisTab" value="THIS_TAB_ONLY" checked>
+                <span class="scope-radio-visual" aria-hidden="true"></span>
+                <div class="scope-content">
+                  <span class="scope-name">Just this tab</span>
+                  <span class="scope-desc">Your other tabs stay paused.</span>
+                </div>
+              </label>
+
+              <label class="scope-card" id="scopeCardAllTabs" for="scopeAllTabs">
+                <input type="radio" name="unlockScope" id="scopeAllTabs" value="ALL_TABS_UNTIL_EXPIRATION">
+                <span class="scope-radio-visual" aria-hidden="true"></span>
+                <div class="scope-content">
+                  <span class="scope-name">All tabs</span>
+                  <span class="scope-desc">Open everywhere until your time runs out.</span>
+                </div>
+              </label>
+            </div>
+          </fieldset>
+          <p id="scopeHelp" class="scope-help">Only this tab opens the site. Your other tabs stay paused.</p>
+        </div>
       </div>
-    </fieldset>
     </div>
 
     <!-- Intent Pass Option -->
@@ -108,8 +124,8 @@
     <div class="card-footer">
     <!-- Action Buttons -->
     <div class="actions">
-      <button id="btnComplete" class="btn btn-secondary" disabled aria-disabled="true">Continue</button>
       <button id="btnCancel" class="btn btn-primary">Turn back</button>
+      <button id="btnComplete" class="btn btn-secondary" disabled aria-disabled="true">Continue</button>
     </div>
 
     <!-- Accessible Status Message -->

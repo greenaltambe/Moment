@@ -10,7 +10,8 @@ import {
   MomentStorageEnvelope,
   UserSettings,
 } from './schema.js';
-import { sanitizeAccentId } from '../shared/accent.js';
+import { readLegacyAppearance } from '../shared/themes.js';
+import { sanitizeTabLimit } from '../core/tab-limit.js';
 import { Collection } from '../core/models/collection.js';
 
 function isObject(val: unknown): val is Record<string, any> {
@@ -21,11 +22,8 @@ function sanitizeSettings(rawSettings: unknown): UserSettings {
   if (!isObject(rawSettings)) {
     return { ...DEFAULT_USER_SETTINGS };
   }
-  const theme = ['system', 'light', 'dark', 'sepia'].includes(rawSettings.theme)
-    ? rawSettings.theme
-    : DEFAULT_USER_SETTINGS.theme;
-  const accentLight = sanitizeAccentId(rawSettings.accentLight);
-  const accentDark = sanitizeAccentId(rawSettings.accentDark);
+  // Earlier versions saved "sepia" and separate accent colors; carry those over
+  const { theme, palette } = readLegacyAppearance(rawSettings);
   const timeFormat = ['12h', '24h'].includes(rawSettings.timeFormat)
     ? rawSettings.timeFormat
     : DEFAULT_USER_SETTINGS.timeFormat;
@@ -39,7 +37,9 @@ function sanitizeSettings(rawSettings: unknown): UserSettings {
     ? rawSettings.temporaryUnlockScope
     : DEFAULT_USER_SETTINGS.temporaryUnlockScope;
 
-  return { theme, accentLight, accentDark, timeFormat, reducedMotion, allowPrivateBrowsing, temporaryUnlockScope };
+  const tabLimit = sanitizeTabLimit(rawSettings.tabLimit);
+
+  return { theme, palette, timeFormat, tabLimit, reducedMotion, allowPrivateBrowsing, temporaryUnlockScope };
 }
 
 /**

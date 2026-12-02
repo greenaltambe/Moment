@@ -7,6 +7,7 @@ This document contains the verified listing copy, technical descriptions, permis
 ## Basic Information
 
 * **Name**: Moment: Intentional Website Blocker
+* **Version**: 1.4.0
 * **Add-on ID (`browser_specific_settings.gecko.id`)**: `moment@greenaltambe.github.io`
 * **Slug**: `moment-intentional-blocker`
 * **Summary (Short Description)** (max 250 characters):  
@@ -41,7 +42,9 @@ Unlike traditional site blockers that act like digital prison guards—locking y
 * **Schedules & Focus Mode**: Restrict sites during specific daily hours, overnight intervals, or launch on-demand Focus Mode sessions.
 * **Strict Blocking**: Completely lock out distracting domains during scheduled periods without pause or pass escape hatches.
 * **Opening Pause Messages**: Optional sharp, behavioral roasts (from Mild to Brutal) that punctuate routine excuses before interventions begin.
-* **Beautiful Adaptive UI**: A clear, high-contrast design with Dark, Light, Sepia, and System themes and a choice of colors, fully responsive on desktop and Firefox Android.
+* **Calm, Beautiful UI**: A sky-and-hills design where the sun rises and sets with your breath. Six hand-tuned themes (Meadow, Dusk, Ember, Tide, Sand, Blossom) in light and dark, following your system or your choice. Fully responsive on desktop and Firefox Android.
+* **Longer Repeat Pauses (optional)**: Make a collection's pause longer on each visit during the day.
+* **Tab Limit (optional, off by default)**: Cap how many tabs can be open; a new tab over the cap closes.
 
 ### 🔒 Private by Design
 
@@ -58,7 +61,7 @@ Unlike traditional site blockers that act like digital prison guards—locking y
 | Permission | Justification |
 | :--- | :--- |
 | `storage` | Required to save collections, blocking rules, user preferences, and daily usage statistics locally on the user's device. |
-| `tabs` | Required to detect the active tab's URL to evaluate site restrictions and track active browsing time. |
+| `tabs` | Required to detect the active tab's URL to evaluate site restrictions and track active browsing time. If the optional tab limit is turned on, it also counts open tabs and closes a new one over the limit; no tab addresses are stored for this. |
 | `webNavigation` | Required to intercept top-level document navigations before restricted pages load and redirect them to the calm intervention page. |
 | `alarms` | Required to reliably schedule temporary pass expiration timers and usage counter checkpoint flushes across service worker / event page lifecycles. |
 

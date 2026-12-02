@@ -71,7 +71,8 @@ import { BudgetStatus } from '../shared/messages.js';
 import { Collection } from '../core/models/collection.js';
 import { Target } from '../core/models/target.js';
 import { UserSettings } from '../storage/schema.js';
-import { sanitizeAccentId } from '../shared/accent.js';
+import { sanitizePaletteId } from '../shared/themes.js';
+import { decideNewTab, sanitizeTabLimit } from '../core/tab-limit.js';
 import { MomentExportPayload } from '../shared/messages.js';
 import {
   validateCollectionName,
@@ -943,15 +944,12 @@ async function handleMessage(message: MomentMessage, _sender: any): Promise<any>
       const sanitizedSettings: { -readonly [P in keyof UserSettings]?: UserSettings[P] } = {};
 
       if (settings.theme !== undefined) {
-        sanitizedSettings.theme = ['system', 'light', 'dark', 'sepia'].includes(settings.theme)
+        sanitizedSettings.theme = ['system', 'light', 'dark'].includes(settings.theme)
           ? settings.theme
           : 'system';
       }
-      if (settings.accentLight !== undefined) {
-        sanitizedSettings.accentLight = sanitizeAccentId(settings.accentLight);
-      }
-      if (settings.accentDark !== undefined) {
-        sanitizedSettings.accentDark = sanitizeAccentId(settings.accentDark);
+      if (settings.palette !== undefined) {
+        sanitizedSettings.palette = sanitizePaletteId(settings.palette);
       }
       if (settings.temporaryUnlockScope !== undefined) {
         sanitizedSettings.temporaryUnlockScope = ['THIS_TAB_ONLY', 'ALL_TABS_UNTIL_EXPIRATION'].includes(settings.temporaryUnlockScope)
@@ -962,6 +960,9 @@ async function handleMessage(message: MomentMessage, _sender: any): Promise<any>
         sanitizedSettings.timeFormat = ['12h', '24h'].includes(settings.timeFormat)
           ? settings.timeFormat
           : '24h';
+      }
+      if (settings.tabLimit !== undefined) {
+        sanitizedSettings.tabLimit = sanitizeTabLimit(settings.tabLimit);
       }
       if (settings.reducedMotion !== undefined) {
         sanitizedSettings.reducedMotion = Boolean(settings.reducedMotion);
@@ -2207,5 +2208,51 @@ adapter.onTabRemoved(async (tabId) => {
     });
   } catch (err: any) {
     logger.error('Error during onTabRemoved', { error: err.message, tabId });
+  }
+});
+
+// Optional tab limit: a new tab beyond the saved limit is closed, and the toolbar icon says why.
+const STARTUP_GRACE_MS = 20_000;
+let startupGraceUntil = 0;
+const recentTabCreations: number[] = [];
+
+adapter.onBrowserStartup(() => {
+  // Tabs the browser restores are not new browsing; leave them alone for a little while
+  startupGraceUntil = Date.now() + STARTUP_GRACE_MS;
+});
+
+adapter.onTabCreated(async (tab) => {
+  try {
+    const state = await storage.getState();
+    const limit = state.settings.tabLimit ?? null;
+    if (limit === null) return;
+
+    const now = Date.now();
+    recentTabCreations.push(now);
+    while (recentTabCreations.length > 0 && now - recentTabCreations[0] > 10_000) recentTabCreations.shift();
+
+    const ownPages = adapter.getExtensionUrl('');
+    const openTabs = await adapter.getAllTabs();
+    const verdict = decideNewTab({
+      limit,
+      openCount: openTabs.length,
+      isExtensionPage: [tab.url, tab.pendingUrl].some((u) => typeof u === 'string' && u.startsWith(ownPages)),
+      discarded: tab.discarded,
+      recentCreations: recentTabCreations,
+      now,
+      startupGraceUntil,
+    });
+    if (verdict !== 'close') return;
+
+    await adapter.removeTab(tab.id);
+    // "max" on the icon of the tab you are still looking at, for a few seconds
+    const current = await adapter.getCurrentTab();
+    if (current) {
+      adapter.setBadge?.(current.id, 'max');
+      setTimeout(() => adapter.setBadge?.(current.id, ''), 5000);
+    }
+    logger.info('Closed a new tab: over the tab limit', { limit });
+  } catch (err: any) {
+    logger.error('Error during onTabCreated', { error: err.message });
   }
 });

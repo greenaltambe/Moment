@@ -149,7 +149,8 @@ describe('Phase 8 — Release Readiness & Robustness Audit', () => {
 
       const migrated = migrateStorageState(v1State);
       assert.equal(migrated.schemaVersion, CURRENT_SCHEMA_VERSION);
-      assert.equal(migrated.settings.theme, 'sepia');
+      assert.equal(migrated.settings.theme, 'light');
+      assert.equal(migrated.settings.palette, 'sand');
       assert.equal(migrated.settings.timeFormat, '12h');
       assert.equal(migrated.collections.col_1.targets[0].priority, 0);
       assert.equal(migrated.runtime.focusSession, null);
@@ -200,7 +201,7 @@ describe('Phase 8 — Release Readiness & Robustness Audit', () => {
         assert.ok(result, 'Must return an envelope');
         assert.equal(result.schemaVersion, CURRENT_SCHEMA_VERSION);
         assert.equal(typeof result.settings, 'object');
-        assert.ok(['system', 'light', 'dark', 'sepia'].includes(result.settings.theme));
+        assert.ok(['system', 'light', 'dark'].includes(result.settings.theme));
         assert.ok(['12h', '24h'].includes(result.settings.timeFormat));
         assert.equal(typeof result.collections, 'object');
         assert.ok(!Array.isArray(result.collections));

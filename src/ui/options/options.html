@@ -39,7 +39,7 @@
       </nav>
 
       <div class="sidebar-footer">
-        <span id="sidebarVersionDisplay">Moment v1.3.0</span>
+        <span id="sidebarVersionDisplay">Moment v1.4.0</span>
       </div>
     </aside>
 
@@ -81,7 +81,7 @@
         <div class="settings-grid">
           <!-- Theme Setting -->
           <div class="settings-card">
-            <h3>Theme</h3>
+            <h3>Appearance</h3>
             <p class="card-desc">Applies to every Moment screen.</p>
             <div class="radio-group choice-grid" role="radiogroup" aria-label="Appearance Theme">
               <label class="radio-option">
@@ -96,25 +96,14 @@
                 <input type="radio" name="settingTheme" value="dark">
                 <span>Dark</span>
               </label>
-              <label class="radio-option">
-                <input type="radio" name="settingTheme" value="sepia">
-                <span>Calm Sepia</span>
-              </label>
             </div>
           </div>
 
-          <!-- Accent Color Setting -->
-          <div class="settings-card settings-card-wide">
-            <h3>Color</h3>
-            <p class="card-desc">One color sets the backgrounds, text and buttons, adjusted so everything stays readable. Light and dark can differ. Calm Sepia always uses its own warm palette.</p>
-            <div class="accent-scheme">
-              <h4 class="accent-scheme-title">In light theme</h4>
-              <div id="accentGridLight" class="accent-grid" role="radiogroup" aria-label="Accent color for light appearance"></div>
-            </div>
-            <div class="accent-scheme">
-              <h4 class="accent-scheme-title">In dark theme</h4>
-              <div id="accentGridDark" class="accent-grid" role="radiogroup" aria-label="Accent color for dark appearance"></div>
-            </div>
+          <!-- Theme palette -->
+          <div class="settings-card">
+            <h3>Theme</h3>
+            <p class="card-desc">Six hand-tuned looks, each with a light and a dark version.</p>
+            <div id="paletteGrid" class="palette-grid" role="radiogroup" aria-label="Theme"></div>
           </div>
 
           <!-- Time Format Setting -->
@@ -139,6 +128,23 @@
               <input type="checkbox" id="settingReducedMotion">
               <span>Reduce motion and animations</span>
             </label>
+          </div>
+
+          <!-- Optional: tab limit -->
+          <div class="settings-card">
+            <h3>Tab limit <span class="tag-optional">Optional</span></h3>
+            <p class="card-desc">Keeps the number of open tabs in check. With a limit on, a new tab that would go over it closes right away, and the toolbar icon shows "max" for a few seconds. Moment's own pages are never closed.</p>
+            <label class="checkbox-option">
+              <input type="checkbox" id="settingTabLimitEnabled">
+              <span>Limit how many tabs can be open</span>
+            </label>
+            <div id="tabLimitInputGroup" class="limit-input-group is-hidden">
+              <div class="input-with-addon">
+                <input type="number" id="settingTabLimit" class="form-input" min="2" max="50" step="1" value="10" aria-label="Most tabs open at once">
+                <span class="input-addon">tabs at most, across all windows</span>
+              </div>
+              <span id="settingTabLimitHint" class="field-hint">Pick a number from 2 to 50. Tabs your browser restores at startup, and many tabs opened at once, are left alone.</span>
+            </div>
           </div>
 
           <!-- Temporary Unlock Scope Setting -->
@@ -254,7 +260,7 @@
             <div class="diagnostics-grid">
               <div class="diag-item">
                 <span class="diag-label">Moment Version</span>
-                <span class="diag-value" id="extensionVersionDisplay">1.3.0</span>
+                <span class="diag-value" id="extensionVersionDisplay">1.4.0</span>
               </div>
               <div class="diag-item">
                 <span class="diag-label">Manifest</span>
