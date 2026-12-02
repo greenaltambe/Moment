@@ -10,8 +10,17 @@ Security updates are actively applied to the latest release:
 
 | Version | Supported |
 | :--- | :--- |
-| 1.2.x | Yes |
-| < 1.2.0 | No |
+| 1.4.x | Yes |
+| < 1.4.0 | No |
+
+---
+
+## Security Model
+
+* **Permissions**: Moment requests only `storage`, `tabs`, `webNavigation` and `alarms`. It requests no host permissions and injects no content scripts into web pages.
+* **Content Security Policy**: Extension pages use `default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'`. No remote code, no inline scripts, and fonts are bundled.
+* **Data**: All settings and usage data stay in local extension storage. Moment has no telemetry, no analytics and makes no external network requests. See [PRIVACY.md](PRIVACY.md).
+* **Release artifacts**: GitHub Releases include a `SHA256SUMS.txt` so downloads can be verified.
 
 ---
 
